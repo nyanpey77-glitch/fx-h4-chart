@@ -5,75 +5,79 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>FX H4検証チャート（300本・300本起算）</title>
-<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<title>FX H4検証チャート送信アプリ</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; padding: 10px;
+    margin: 0; padding: 14px;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
     background: #0f172a; color: #f8fafc;
   }
   .card {
     background: #1e293b; border: 1px solid #334155;
-    border-radius: 10px; padding: 10px; margin-bottom: 10px;
+    border-radius: 12px; padding: 14px; margin-bottom: 12px;
   }
-  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #f8fafc; }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; }
   .col { flex: 1; }
-  label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
   select, input {
-    width: 100%; height: 38px; padding: 0 10px;
+    width: 100%; height: 42px; padding: 0 10px;
     background: #0f172a; color: #f8fafc;
-    border: 1px solid #475569; border-radius: 6px; font-size: 14px;
+    border: 1px solid #475569; border-radius: 8px; font-size: 15px;
   }
   button {
-    width: 100%; height: 42px;
-    background: #2563eb; color: #fff; font-weight: bold; font-size: 15px;
-    border: none; border-radius: 8px; cursor: pointer;
+    width: 100%; height: 48px;
+    background: #2563eb; color: #fff; font-weight: bold; font-size: 16px;
+    border: none; border-radius: 10px; cursor: pointer;
   }
   button:active { background: #1d4ed8; }
+  button:disabled { background: #475569; }
   button.sub-btn {
-    background: #334155; height: 32px; font-size: 12px; margin-top: 4px;
+    background: #334155; height: 36px; font-size: 13px; margin-top: 8px;
   }
-  #chart-wrap {
-    position: relative; width: 100%; height: 440px;
-    background: #ffffff; border-radius: 8px; overflow: hidden;
+  .msg-ok {
+    color: #bbf7d0; background: #14532d; border: 1px solid #22c55e;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none;
   }
-  #chart { width: 100%; height: 100%; }
-  .error-msg {
-    color: #fca5a5; background: #450a0a; border: 1px solid #ef4444;
-    padding: 8px; border-radius: 6px; font-size: 12px; margin-bottom: 10px; display: none;
+  .msg-err {
+    color: #fecaca; background: #450a0a; border: 1px solid #ef4444;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none;
   }
-  details summary { font-size: 12px; color: #94a3b8; cursor: pointer; }
+  details summary { font-size: 13px; color: #94a3b8; cursor: pointer; }
 </style>
 </head>
 <body>
 
 <div class="card">
-  <details id="api-details">
-    <summary>⚙️ Twelve Data APIキー設定（初回のみ）</summary>
-    <div style="margin-top:6px;">
-      <input type="password" id="api-key" placeholder="APIキーを入力して保存">
-      <button class="sub-btn" onclick="saveApiKey()">APIキーを端末に保存</button>
+  <details id="gh-details">
+    <summary>⚙️ GitHub 連携設定（初回のみ）</summary>
+    <div style="margin-top:10px;">
+      <label>既存FXリポジトリ名（例：fx-auto）</label>
+      <input type="text" id="gh-repo" placeholder="リポジトリ名のみ入力" style="margin-bottom:8px;">
+      <label>GitHub Personal Access Token（Actions権限）</label>
+      <input type="password" id="gh-token" placeholder="github_pat_... または ghp_...">
+      <button class="sub-btn" onclick="saveSettings()">設定を端末に保存</button>
     </div>
   </details>
 </div>
 
 <div class="card">
+  <div class="title">📊 過去検証チャート（メール送信）</div>
   <div class="row">
     <div class="col">
       <label>通貨ペア（10ペア）</label>
       <select id="pair">
-        <option value="USD/JPY">USD/JPY</option>
-        <option value="EUR/GBP">EUR/GBP</option>
-        <option value="EUR/JPY">EUR/JPY</option>
-        <option value="EUR/USD">EUR/USD</option>
-        <option value="GBP/JPY">GBP/JPY</option>
-        <option value="GBP/USD">GBP/USD</option>
-        <option value="AUD/JPY">AUD/JPY</option>
-        <option value="AUD/USD">AUD/USD</option>
-        <option value="EUR/AUD">EUR/AUD</option>
-        <option value="GBP/AUD">GBP/AUD</option>
+        <option value="USDJPY">USD/JPY</option>
+        <option value="EURGBP">EUR/GBP</option>
+        <option value="EURJPY">EUR/JPY</option>
+        <option value="EURUSD">EUR/USD</option>
+        <option value="GBPJPY">GBP/JPY</option>
+        <option value="GBPUSD">GBP/USD</option>
+        <option value="AUDJPY">AUD/JPY</option>
+        <option value="AUDUSD">AUD/USD</option>
+        <option value="EURAUD">EUR/AUD</option>
+        <option value="GBPAUD">GBP/AUD</option>
       </select>
     </div>
   </div>
@@ -87,33 +91,23 @@
       <input type="time" id="target-time" step="3600">
     </div>
   </div>
-  <button id="run-btn" onclick="runAnalysis()">H4 300本チャートを生成</button>
+  <button id="send-btn" onclick="triggerChart()">チャート生成してGmailへ送信</button>
 </div>
 
-<div id="error-box" class="error-msg"></div>
-
-<div class="card" style="padding:4px; margin-bottom:0;">
-  <div id="chart-wrap">
-    <div id="chart"></div>
-  </div>
-</div>
+<div id="ok-box" class="msg-ok"></div>
+<div id="err-box" class="msg-err"></div>
 
 <script>
-const TARGET_BAR = 300;
-const SMA_PERIOD = 200;
-const VIEW_BARS  = 300;
-const FUTURE_EXTEND_BARS = 35;
-
-let chart = null;
-let candleSeries = null;
-let smaSeries = null;
-let fibSeriesList = [];
+const GH_OWNER = "nyanpey77-glitch";
+const WORKFLOW_FILE = "single_chart.yml";
 
 window.addEventListener("DOMContentLoaded", () => {
-  const savedKey = localStorage.getItem("td_api_key") || "";
-  document.getElementById("api-key").value = savedKey;
-  if (!savedKey) {
-    document.getElementById("api-details").open = true;
+  const savedRepo = localStorage.getItem("gh_fx_repo") || "";
+  const savedToken = localStorage.getItem("gh_fx_token") || "";
+  document.getElementById("gh-repo").value = savedRepo;
+  document.getElementById("gh-token").value = savedToken;
+  if (!savedRepo || !savedToken) {
+    document.getElementById("gh-details").open = true;
   }
   const now = new Date();
   const yyyy = now.getFullYear();
@@ -124,304 +118,72 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("target-time").value = `${hh}:00`;
 });
 
-function saveApiKey() {
-  const key = document.getElementById("api-key").value.trim();
-  localStorage.setItem("td_api_key", key);
-  alert("APIキーを保存しました");
-  document.getElementById("api-details").open = false;
+function saveSettings() {
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  localStorage.setItem("gh_fx_repo", repo);
+  localStorage.setItem("gh_fx_token", token);
+  alert("GitHub連携設定を端末に保存しました");
+  document.getElementById("gh-details").open = false;
 }
 
-function showError(msg) {
-  const box = document.getElementById("error-box");
-  box.textContent = msg;
-  box.style.display = msg ? "block" : "none";
-}
+async function triggerChart() {
+  const okBox = document.getElementById("ok-box");
+  const errBox = document.getElementById("err-box");
+  okBox.style.display = "none";
+  errBox.style.display = "none";
 
-function jstToUtcParam(dateStr, timeStr) {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const [hh, mm] = timeStr.split(":").map(Number);
-  const utcMs = Date.UTC(y, m - 1, d, hh, mm || 0) - 9 * 3600 * 1000;
-  const u = new Date(utcMs);
-  const pad = n => String(n).padStart(2, "0");
-  return `${u.getUTCFullYear()}-${pad(u.getUTCMonth()+1)}-${pad(u.getUTCDate())} ${pad(u.getUTCHours())}:${pad(u.getUTCMinutes())}:00`;
-}
-
-function parseUtcStrToUnix(dtStr) {
-  const iso = dtStr.replace(" ", "T") + "Z";
-  return Math.floor(new Date(iso).getTime() / 1000) + 9 * 3600;
-}
-
-async function fetchSeries(symbol, interval, endDateUtc, outputsize, apiKey) {
-  const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&end_date=${encodeURIComponent(endDateUtc)}&outputsize=${outputsize}&timezone=UTC&apikey=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.status === "error") {
-    throw new Error(data.message || "APIエラーが発生しました");
-  }
-  if (!data.values || !Array.isArray(data.values)) {
-    throw new Error("為替データが取得できませんでした");
-  }
-  return data.values.reverse().map(v => ({
-    time: parseUtcStrToUnix(v.datetime),
-    open: parseFloat(v.open),
-    high: parseFloat(v.high),
-    low: parseFloat(v.low),
-    close: parseFloat(v.close)
-  }));
-}
-
-function calcWaveAndFib(dfH1) {
-  const df = dfH1.slice(-(TARGET_BAR + 5));
-  if (df.length <= TARGET_BAR) return null;
-
-  const idxA = df.length - 1 - TARGET_BAR;
-  const highA = df[idxA].high;
-  const lowA = df[idxA].low;
-
-  let isBull = false;
-  let originPrice = highA, originIdx = idxA;
-  let wave1Price = lowA, wave1Idx = idxA;
-  let wave2Price = 0.0, wave2Idx = 0;
-  let wave3Price = 0.0, wave3Idx = 0;
-  let phase = 0;
-
-  for (let i = idxA + 1; i < df.length - 1; i++) {
-    const op = df[i].open, cl = df[i].close, hi = df[i].high, lo = df[i].low;
-    const bodyTop = Math.max(op, cl);
-    const bodyBot = Math.min(op, cl);
-
-    if (isBull) {
-      const rangeW1 = wave1Price - originPrice;
-      const fib382W1 = wave1Price - rangeW1 * 0.382;
-
-      if (phase === 0) {
-        if (bodyTop > wave1Price) {
-          wave1Price = hi; wave1Idx = i;
-        } else if (rangeW1 > 0.0 && bodyBot <= fib382W1) {
-          phase = 1; wave2Price = lo; wave2Idx = i;
-        }
-      } else if (phase === 1) {
-        if (bodyBot < wave2Price && bodyBot >= originPrice) {
-          wave2Price = lo; wave2Idx = i;
-        }
-        if (bodyBot < originPrice) {
-          const prevW1 = wave1Price, prevW1Idx = wave1Idx;
-          originPrice = prevW1; originIdx = prevW1Idx;
-          if (bodyTop < originPrice) {
-            isBull = false; wave1Price = lo; wave1Idx = i;
-          } else {
-            wave1Price = hi; wave1Idx = i;
-          }
-          wave2Price = wave3Price = 0.0; phase = 0;
-          continue;
-        }
-        if (bodyTop > wave1Price) {
-          wave3Price = hi; wave3Idx = i; phase = 2;
-        }
-      } else if (phase === 2) {
-        if (bodyTop > wave3Price) {
-          wave3Price = hi; wave3Idx = i;
-        }
-        const rangeW23 = wave3Price - wave2Price;
-        const fib382W23 = wave3Price - rangeW23 * 0.382;
-        if (rangeW23 > 0.0 && bodyBot <= fib382W23) {
-          originPrice = wave2Price; originIdx = wave2Idx;
-          wave1Price = wave3Price; wave1Idx = wave3Idx;
-          wave2Price = wave3Price = 0.0; phase = 0;
-        }
-      }
-    } else {
-      const rangeW1 = originPrice - wave1Price;
-      const fib382W1 = wave1Price + rangeW1 * 0.382;
-
-      if (phase === 0) {
-        if (bodyBot < wave1Price) {
-          wave1Price = lo; wave1Idx = i;
-        } else if (rangeW1 > 0.0 && bodyTop >= fib382W1) {
-          phase = 1; wave2Price = hi; wave2Idx = i;
-        }
-      } else if (phase === 1) {
-        if (bodyTop > wave2Price && bodyTop <= originPrice) {
-          wave2Price = hi; wave2Idx = i;
-        }
-        if (bodyTop > originPrice) {
-          const prevW1 = wave1Price, prevW1Idx = wave1Idx;
-          originPrice = prevW1; originIdx = prevW1Idx;
-          if (bodyBot > originPrice) {
-            isBull = true; wave1Price = hi; wave1Idx = i;
-          } else {
-            wave1Price = lo; wave1Idx = i;
-          }
-          wave2Price = wave3Price = 0.0; phase = 0;
-          continue;
-        }
-        if (bodyBot < wave1Price) {
-          wave3Price = lo; wave3Idx = i; phase = 2;
-        }
-      } else if (phase === 2) {
-        if (bodyBot < wave3Price) {
-          wave3Price = lo; wave3Idx = i;
-        }
-        const rangeW23 = wave2Price - wave3Price;
-        const fib382W23 = wave3Price + rangeW23 * 0.382;
-        if (rangeW23 > 0.0 && bodyTop >= fib382W23) {
-          originPrice = wave2Price; originIdx = wave2Idx;
-          wave1Price = wave3Price; wave1Idx = wave3Idx;
-          wave2Price = wave3Price = 0.0; phase = 0;
-        }
-      }
-    }
-  }
-
-  const baseOrigin    = (phase === 2) ? wave2Price : originPrice;
-  const baseOriginIdx = (phase === 2) ? wave2Idx   : originIdx;
-  const basePeak      = (phase === 2) ? wave3Price : wave1Price;
-  const peakIdx       = (phase === 2) ? wave3Idx   : wave1Idx;
-
-  if (Math.abs(basePeak - baseOrigin) <= 0) return null;
-
-  const ratios = [0.0, 0.236, 0.382, 0.500, 0.618, 0.764, 1.000];
-  const fibPrices = ratios.map(r =>
-    isBull ? basePeak - (basePeak - baseOrigin) * r : basePeak + (baseOrigin - basePeak) * r
-  );
-
-  return {
-    fibPrices,
-    originTime: df[baseOriginIdx].time,
-    peakTime: df[peakIdx].time
-  };
-}
-
-function calcH4Sma200(dfH4Full) {
-  for (let i = 0; i < dfH4Full.length; i++) {
-    if (i >= SMA_PERIOD - 1) {
-      let sum = 0;
-      for (let j = 0; j < SMA_PERIOD; j++) sum += dfH4Full[i - j].close;
-      dfH4Full[i].sma200 = sum / SMA_PERIOD;
-    } else {
-      dfH4Full[i].sma200 = null;
-    }
-  }
-  return dfH4Full;
-}
-
-function renderChart(res, dfH4Full, digits) {
-  const container = document.getElementById("chart");
-  if (!chart) {
-    chart = LightweightCharts.createChart(container, {
-      layout: { background: { color: "#ffffff" }, textColor: "#1e293b", fontSize: 11 },
-      grid: { vertLines: { color: "#e2e8f0" }, horzLines: { color: "#e2e8f0" } },
-      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 0 },
-      rightPriceScale: { borderColor: "#cbd5e1" }
-    });
-    candleSeries = chart.addCandlestickSeries({
-      upColor: "#2563eb", downColor: "#dc2626",
-      borderUpColor: "#2563eb", borderDownColor: "#dc2626",
-      wickUpColor: "#2563eb", wickDownColor: "#dc2626"
-    });
-    smaSeries = chart.addLineSeries({
-      color: "#0284c7",
-      lineWidth: 2,
-      lastValueVisible: false,
-      priceLineVisible: false
-    });
-  }
-
-  fibSeriesList.forEach(s => chart.removeSeries(s));
-  fibSeriesList = [];
-
-  const viewH4 = dfH4Full.slice(-VIEW_BARS);
-  const minMove = digits === 3 ? 0.001 : 0.00001;
-
-  candleSeries.applyOptions({ priceFormat: { type: "price", precision: digits, minMove } });
-  smaSeries.applyOptions({ priceFormat: { type: "price", precision: digits, minMove } });
-
-  candleSeries.setData(viewH4.map(d => ({
-    time: d.time, open: d.open, high: d.high, low: d.low, close: d.close
-  })));
-
-  smaSeries.setData(
-    viewH4.filter(d => d.sma200 !== null).map(d => ({ time: d.time, value: d.sma200 }))
-  );
-
-  // 右側余白いっぱいまで延ばすための未来タイムスタンプ配列（4時間刻み）
-  const lastTime = viewH4[viewH4.length - 1].time;
-  const futureTimes = [];
-  for (let f = 1; f <= FUTURE_EXTEND_BARS; f++) {
-    futureTimes.push(lastTime + f * 4 * 3600);
-  }
-
-  // 起点・先端のH4足タイムスタンプを特定（左へ延長しない）
-  const originH4 = Math.floor(res.originTime / (4 * 3600)) * (4 * 3600);
-  const peakH4   = Math.floor(res.peakTime   / (4 * 3600)) * (4 * 3600);
-
-  const originBars = viewH4.filter(d => d.time >= originH4);
-  const peakBars   = viewH4.filter(d => d.time >= peakH4);
-
-  const timesOrigin = (originBars.length > 0 ? originBars : viewH4).map(d => d.time).concat(futureTimes);
-  const timesPeak   = (peakBars.length   > 0 ? peakBars   : viewH4).map(d => d.time).concat(futureTimes);
-
-  const fibColors = ["#0000ff", "#008000", "#008000", "#ff8c00", "#008000", "#008000", "#ff0000"];
-
-  for (let k = 0; k < 7; k++) {
-    const fp = res.fibPrices[k];
-    const targetTimes = (k === 6) ? timesOrigin : timesPeak;
-    const lineSeries = chart.addLineSeries({
-      color: fibColors[k],
-      lineWidth: (k === 0 || k === 3 || k === 6) ? 2 : 1,
-      lastValueVisible: false,
-      priceLineVisible: false,
-      crosshairMarkerVisible: false
-    });
-    lineSeries.setData(targetTimes.map(t => ({ time: t, value: fp })));
-    fibSeriesList.push(lineSeries);
-  }
-
-  chart.timeScale().fitContent();
-}
-
-async function runAnalysis() {
-  showError("");
-  const apiKey = document.getElementById("api-key").value.trim();
-  if (!apiKey) {
-    showError("先に上の「APIキー設定」からTwelve DataのAPIキーを入力・保存してください。");
-    document.getElementById("api-details").open = true;
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  if (!repo || !token) {
+    errBox.textContent = "先に上の「⚙️ GitHub 連携設定」でリポジトリ名とトークンを保存してください。";
+    errBox.style.display = "block";
+    document.getElementById("gh-details").open = true;
     return;
   }
 
   const pair = document.getElementById("pair").value;
-  const dateStr = document.getElementById("target-date").value;
-  const timeStr = document.getElementById("target-time").value;
-  if (!dateStr || !timeStr) {
-    showError("日付と時間を入力してください。");
+  const date = document.getElementById("target-date").value;
+  const time = document.getElementById("target-time").value;
+  if (!date || !time) {
+    errBox.textContent = "日付と時間を入力してください。";
+    errBox.style.display = "block";
     return;
   }
 
-  const btn = document.getElementById("run-btn");
+  const btn = document.getElementById("send-btn");
   btn.disabled = true;
-  btn.textContent = "データ取得・計算中...";
+  btn.textContent = "GitHubへ送信中...";
 
   try {
-    const endDateUtc = jstToUtcParam(dateStr, timeStr);
-    const [dfH1, dfH4Raw] = await Promise.all([
-      fetchSeries(pair, "1h", endDateUtc, 310, apiKey),
-      fetchSeries(pair, "4h", endDateUtc, 510, apiKey)
-    ]);
+    const url = `https://api.github.com/repos/${GH_OWNER}/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        ref: "main",
+        inputs: { pair, date, time }
+      })
+    });
 
-    const res = calcWaveAndFib(dfH1);
-    if (!res) {
-      throw new Error("親波・フィボナッチの計算に必要なデータが不足しています。");
+    if (res.status === 204) {
+      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${pair}（${date} ${time} JST）<br>約1分後にGmailへメール版と同じチャート画像が届きます。`;
+      okBox.style.display = "block";
+    } else {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(`送信エラー (${res.status}): ${errData.message || "リポジトリ名またはトークン権限を確認してください"}`);
     }
-
-    const digits = pair.includes("JPY") ? 3 : 5;
-    const dfH4Full = calcH4Sma200(dfH4Raw);
-    renderChart(res, dfH4Full, digits);
   } catch (e) {
-    showError(e.message || "エラーが発生しました。");
+    errBox.textContent = e.message;
+    errBox.style.display = "block";
   } finally {
     btn.disabled = false;
-    btn.textContent = "H4 300本チャートを生成";
+    btn.textContent = "チャート生成してGmailへ送信";
   }
 }
 </script>
