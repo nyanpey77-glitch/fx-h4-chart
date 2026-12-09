@@ -102,6 +102,7 @@
 const TARGET_BAR = 300;
 const SMA_PERIOD = 200;
 const VIEW_BARS  = 300;
+const FUTURE_EXTEND_BARS = 15; // 右端価格軸いっぱいまで延ばす本数
 
 let chart = null;
 let candleSeries = null;
@@ -311,7 +312,7 @@ function renderChart(res, dfH4Full, digits) {
       layout: { background: { color: "#ffffff" }, textColor: "#1e293b", fontSize: 11 },
       grid: { vertLines: { color: "#e2e8f0" }, horzLines: { color: "#e2e8f0" } },
       crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 10 },
+      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 0 },
       rightPriceScale: { borderColor: "#cbd5e1" }
     });
     candleSeries = chart.addCandlestickSeries({
@@ -327,11 +328,9 @@ function renderChart(res, dfH4Full, digits) {
     });
   }
 
-  // 既存のFibラインシリーズをクリア
   fibSeriesList.forEach(s => chart.removeSeries(s));
   fibSeriesList = [];
 
-  // 指定日時から過去300本分のH4データを抽出
   const viewH4 = dfH4Full.slice(-VIEW_BARS);
   const minMove = digits === 3 ? 0.001 : 0.00001;
 
@@ -346,6 +345,13 @@ function renderChart(res, dfH4Full, digits) {
     viewH4.filter(d => d.sma200 !== null).map(d => ({ time: d.time, value: d.sma200 }))
   );
 
+  // 右側余白いっぱいまで延ばすための未来タイムスタンプ配列（4時間刻み）
+  const lastTime = viewH4[viewH4.length - 1].time;
+  const futureTimes = [];
+  for (let f = 1; f <= FUTURE_EXTEND_BARS; f++) {
+    futureTimes.push(lastTime + f * 4 * 3600);
+  }
+
   // 起点・先端のH4足タイムスタンプを特定（左へ延長しない）
   const originH4 = Math.floor(res.originTime / (4 * 3600)) * (4 * 3600);
   const peakH4   = Math.floor(res.peakTime   / (4 * 3600)) * (4 * 3600);
@@ -353,14 +359,14 @@ function renderChart(res, dfH4Full, digits) {
   const originBars = viewH4.filter(d => d.time >= originH4);
   const peakBars   = viewH4.filter(d => d.time >= peakH4);
 
-  const sliceOrigin = originBars.length > 0 ? originBars : viewH4;
-  const slicePeak   = peakBars.length   > 0 ? peakBars   : viewH4;
+  const timesOrigin = (originBars.length > 0 ? originBars : viewH4).map(d => d.time).concat(futureTimes);
+  const timesPeak   = (peakBars.length   > 0 ? peakBars   : viewH4).map(d => d.time).concat(futureTimes);
 
   const fibColors = ["#0000ff", "#008000", "#008000", "#ff8c00", "#008000", "#008000", "#ff0000"];
 
   for (let k = 0; k < 7; k++) {
     const fp = res.fibPrices[k];
-    const targetSlice = (k === 6) ? sliceOrigin : slicePeak;
+    const targetTimes = (k === 6) ? timesOrigin : timesPeak;
     const lineSeries = chart.addLineSeries({
       color: fibColors[k],
       lineWidth: (k === 0 || k === 3 || k === 6) ? 2 : 1,
@@ -368,7 +374,7 @@ function renderChart(res, dfH4Full, digits) {
       priceLineVisible: false,
       crosshairMarkerVisible: false
     });
-    lineSeries.setData(targetSlice.map(d => ({ time: d.time, value: fp })));
+    lineSeries.setData(targetTimes.map(t => ({ time: t, value: fp })));
     fibSeriesList.push(lineSeries);
   }
 
@@ -398,7 +404,6 @@ async function runAnalysis() {
 
   try {
     const endDateUtc = jstToUtcParam(dateStr, timeStr);
-    // H1: 300本起算用310本、H4: 過去300本表示＋最初の足のSMA200計算用に510本取得
     const [dfH1, dfH4Raw] = await Promise.all([
       fetchSeries(pair, "1h", endDateUtc, 310, apiKey),
       fetchSeries(pair, "4h", endDateUtc, 510, apiKey)
