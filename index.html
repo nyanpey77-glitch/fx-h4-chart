@@ -18,7 +18,7 @@
     border-radius: 12px; padding: 14px; margin-bottom: 12px;
   }
   .title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #f8fafc; }
-  .row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-end; }
   .col { flex: 1; }
   label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
   select, input {
@@ -26,15 +26,32 @@
     background: #0f172a; color: #f8fafc;
     border: 1px solid #475569; border-radius: 8px; font-size: 15px;
   }
-  button {
+  .toggle-group {
+    display: flex; gap: 6px; height: 42px;
+  }
+  .toggle-btn {
+    flex: 1; height: 42px;
+    background: #0f172a; color: #94a3b8;
+    border: 1px solid #475569; border-radius: 8px;
+    font-weight: bold; font-size: 14px; cursor: pointer;
+  }
+  .toggle-btn.active-tp {
+    background: #16a34a; color: #ffffff; border-color: #22c55e;
+  }
+  .toggle-btn.active-sl {
+    background: #dc2626; color: #ffffff; border-color: #ef4444;
+  }
+  button.main-btn {
     width: 100%; height: 48px;
     background: #2563eb; color: #fff; font-weight: bold; font-size: 16px;
     border: none; border-radius: 10px; cursor: pointer;
   }
-  button:active { background: #1d4ed8; }
-  button:disabled { background: #475569; }
+  button.main-btn:active { background: #1d4ed8; }
+  button.main-btn:disabled { background: #475569; }
   button.sub-btn {
-    background: #334155; height: 36px; font-size: 13px; margin-top: 8px;
+    width: 100%; background: #334155; color: #fff; font-weight: bold;
+    height: 36px; font-size: 13px; margin-top: 8px;
+    border: none; border-radius: 8px; cursor: pointer;
   }
   .msg-ok {
     color: #bbf7d0; background: #14532d; border: 1px solid #22c55e;
@@ -80,6 +97,13 @@
         <option value="GBPAUD">GBP/AUD</option>
       </select>
     </div>
+    <div class="col">
+      <label>結果</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-tp" class="toggle-btn active-tp" onclick="selectResult('利確')">利確</button>
+        <button type="button" id="btn-sl" class="toggle-btn" onclick="selectResult('損切')">損切</button>
+      </div>
+    </div>
   </div>
   <div class="row">
     <div class="col">
@@ -91,7 +115,7 @@
       <input type="time" id="target-time" step="3600">
     </div>
   </div>
-  <button id="send-btn" onclick="triggerChart()">チャート生成してGmailへ送信</button>
+  <button class="main-btn" id="send-btn" onclick="triggerChart()">チャート生成してGmailへ送信</button>
 </div>
 
 <div id="ok-box" class="msg-ok"></div>
@@ -100,6 +124,7 @@
 <script>
 const GH_OWNER = "nyanpey77-glitch";
 const WORKFLOW_FILE = "single_chart.yml";
+let selectedResult = "利確";
 
 window.addEventListener("DOMContentLoaded", () => {
   const savedRepo = localStorage.getItem("gh_fx_repo") || "";
@@ -117,6 +142,19 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("target-date").value = `${yyyy}-${mm}-${dd}`;
   document.getElementById("target-time").value = `${hh}:00`;
 });
+
+function selectResult(val) {
+  selectedResult = val;
+  const btnTp = document.getElementById("btn-tp");
+  const btnSl = document.getElementById("btn-sl");
+  if (val === "利確") {
+    btnTp.className = "toggle-btn active-tp";
+    btnSl.className = "toggle-btn";
+  } else {
+    btnTp.className = "toggle-btn";
+    btnSl.className = "toggle-btn active-sl";
+  }
+}
 
 function saveSettings() {
   const repo = document.getElementById("gh-repo").value.trim();
@@ -167,12 +205,12 @@ async function triggerChart() {
       },
       body: JSON.stringify({
         ref: "main",
-        inputs: { pair, date, time }
+        inputs: { pair, date, time, result: selectedResult }
       })
     });
 
     if (res.status === 204) {
-      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${pair}（${date} ${time} JST）<br>約1分後にGmailへメール版と同じチャート画像が届きます。`;
+      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${pair}（${selectedResult} / ${date} ${time} JST）<br>約1分後にGmailへチャート画像が届きます。`;
       okBox.style.display = "block";
     } else {
       const errData = await res.json().catch(() => ({}));
