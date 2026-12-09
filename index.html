@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>FX H4検証チャート（100本・300本起算）</title>
+<title>FX H4検証チャート（300本・300本起算）</title>
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -87,7 +87,7 @@
       <input type="time" id="target-time" step="3600">
     </div>
   </div>
-  <button id="run-btn" onclick="runAnalysis()">H4 100本チャートを生成</button>
+  <button id="run-btn" onclick="runAnalysis()">H4 300本チャートを生成</button>
 </div>
 
 <div id="error-box" class="error-msg"></div>
@@ -101,11 +101,12 @@
 <script>
 const TARGET_BAR = 300;
 const SMA_PERIOD = 200;
+const VIEW_BARS  = 300;
 
 let chart = null;
 let candleSeries = null;
 let smaSeries = null;
-let priceLines = [];
+let fibSeriesList = [];
 
 window.addEventListener("DOMContentLoaded", () => {
   const savedKey = localStorage.getItem("td_api_key") || "";
@@ -177,10 +178,10 @@ function calcWaveAndFib(dfH1) {
   const lowA = df[idxA].low;
 
   let isBull = false;
-  let originPrice = highA;
-  let wave1Price = lowA;
-  let wave2Price = 0.0;
-  let wave3Price = 0.0;
+  let originPrice = highA, originIdx = idxA;
+  let wave1Price = lowA, wave1Idx = idxA;
+  let wave2Price = 0.0, wave2Idx = 0;
+  let wave3Price = 0.0, wave3Idx = 0;
   let phase = 0;
 
   for (let i = idxA + 1; i < df.length - 1; i++) {
@@ -194,36 +195,37 @@ function calcWaveAndFib(dfH1) {
 
       if (phase === 0) {
         if (bodyTop > wave1Price) {
-          wave1Price = hi;
+          wave1Price = hi; wave1Idx = i;
         } else if (rangeW1 > 0.0 && bodyBot <= fib382W1) {
-          phase = 1; wave2Price = lo;
+          phase = 1; wave2Price = lo; wave2Idx = i;
         }
       } else if (phase === 1) {
         if (bodyBot < wave2Price && bodyBot >= originPrice) {
-          wave2Price = lo;
+          wave2Price = lo; wave2Idx = i;
         }
         if (bodyBot < originPrice) {
-          originPrice = wave1Price;
+          const prevW1 = wave1Price, prevW1Idx = wave1Idx;
+          originPrice = prevW1; originIdx = prevW1Idx;
           if (bodyTop < originPrice) {
-            isBull = false; wave1Price = lo;
+            isBull = false; wave1Price = lo; wave1Idx = i;
           } else {
-            wave1Price = hi;
+            wave1Price = hi; wave1Idx = i;
           }
           wave2Price = wave3Price = 0.0; phase = 0;
           continue;
         }
         if (bodyTop > wave1Price) {
-          wave3Price = hi; phase = 2;
+          wave3Price = hi; wave3Idx = i; phase = 2;
         }
       } else if (phase === 2) {
         if (bodyTop > wave3Price) {
-          wave3Price = hi;
+          wave3Price = hi; wave3Idx = i;
         }
         const rangeW23 = wave3Price - wave2Price;
         const fib382W23 = wave3Price - rangeW23 * 0.382;
         if (rangeW23 > 0.0 && bodyBot <= fib382W23) {
-          originPrice = wave2Price;
-          wave1Price = wave3Price;
+          originPrice = wave2Price; originIdx = wave2Idx;
+          wave1Price = wave3Price; wave1Idx = wave3Idx;
           wave2Price = wave3Price = 0.0; phase = 0;
         }
       }
@@ -233,44 +235,48 @@ function calcWaveAndFib(dfH1) {
 
       if (phase === 0) {
         if (bodyBot < wave1Price) {
-          wave1Price = lo;
+          wave1Price = lo; wave1Idx = i;
         } else if (rangeW1 > 0.0 && bodyTop >= fib382W1) {
-          phase = 1; wave2Price = hi;
+          phase = 1; wave2Price = hi; wave2Idx = i;
         }
       } else if (phase === 1) {
         if (bodyTop > wave2Price && bodyTop <= originPrice) {
-          wave2Price = hi;
+          wave2Price = hi; wave2Idx = i;
         }
         if (bodyTop > originPrice) {
-          originPrice = wave1Price;
+          const prevW1 = wave1Price, prevW1Idx = wave1Idx;
+          originPrice = prevW1; originIdx = prevW1Idx;
           if (bodyBot > originPrice) {
-            isBull = true; wave1Price = hi;
+            isBull = true; wave1Price = hi; wave1Idx = i;
           } else {
-            wave1Price = lo;
+            wave1Price = lo; wave1Idx = i;
           }
           wave2Price = wave3Price = 0.0; phase = 0;
           continue;
         }
         if (bodyBot < wave1Price) {
-          wave3Price = lo; phase = 2;
+          wave3Price = lo; wave3Idx = i; phase = 2;
         }
       } else if (phase === 2) {
         if (bodyBot < wave3Price) {
-          wave3Price = lo;
+          wave3Price = lo; wave3Idx = i;
         }
         const rangeW23 = wave2Price - wave3Price;
         const fib382W23 = wave3Price + rangeW23 * 0.382;
         if (rangeW23 > 0.0 && bodyTop >= fib382W23) {
-          originPrice = wave2Price;
-          wave1Price = wave3Price;
+          originPrice = wave2Price; originIdx = wave2Idx;
+          wave1Price = wave3Price; wave1Idx = wave3Idx;
           wave2Price = wave3Price = 0.0; phase = 0;
         }
       }
     }
   }
 
-  const baseOrigin = (phase === 2) ? wave2Price : originPrice;
-  const basePeak   = (phase === 2) ? wave3Price : wave1Price;
+  const baseOrigin    = (phase === 2) ? wave2Price : originPrice;
+  const baseOriginIdx = (phase === 2) ? wave2Idx   : originIdx;
+  const basePeak      = (phase === 2) ? wave3Price : wave1Price;
+  const peakIdx       = (phase === 2) ? wave3Idx   : wave1Idx;
+
   if (Math.abs(basePeak - baseOrigin) <= 0) return null;
 
   const ratios = [0.0, 0.236, 0.382, 0.500, 0.618, 0.764, 1.000];
@@ -278,7 +284,11 @@ function calcWaveAndFib(dfH1) {
     isBull ? basePeak - (basePeak - baseOrigin) * r : basePeak + (baseOrigin - basePeak) * r
   );
 
-  return { fibPrices };
+  return {
+    fibPrices,
+    originTime: df[baseOriginIdx].time,
+    peakTime: df[peakIdx].time
+  };
 }
 
 function calcH4Sma200(dfH4Full) {
@@ -310,14 +320,19 @@ function renderChart(res, dfH4Full, digits) {
       wickUpColor: "#2563eb", wickDownColor: "#dc2626"
     });
     smaSeries = chart.addLineSeries({
-      color: "#0284c7", lineWidth: 2, title: "200MA"
+      color: "#0284c7",
+      lineWidth: 2,
+      lastValueVisible: false,
+      priceLineVisible: false
     });
   }
 
-  priceLines.forEach(l => candleSeries.removePriceLine(l));
-  priceLines = [];
+  // 既存のFibラインシリーズをクリア
+  fibSeriesList.forEach(s => chart.removeSeries(s));
+  fibSeriesList = [];
 
-  const viewH4 = dfH4Full.slice(-100);
+  // 指定日時から過去300本分のH4データを抽出
+  const viewH4 = dfH4Full.slice(-VIEW_BARS);
   const minMove = digits === 3 ? 0.001 : 0.00001;
 
   candleSeries.applyOptions({ priceFormat: { type: "price", precision: digits, minMove } });
@@ -331,19 +346,30 @@ function renderChart(res, dfH4Full, digits) {
     viewH4.filter(d => d.sma200 !== null).map(d => ({ time: d.time, value: d.sma200 }))
   );
 
-  const fibNames = ["0%", "23.6%", "38.2%", "50%", "61.8%", "76.4%", "100%"];
+  // 起点・先端のH4足タイムスタンプを特定（左へ延長しない）
+  const originH4 = Math.floor(res.originTime / (4 * 3600)) * (4 * 3600);
+  const peakH4   = Math.floor(res.peakTime   / (4 * 3600)) * (4 * 3600);
+
+  const originBars = viewH4.filter(d => d.time >= originH4);
+  const peakBars   = viewH4.filter(d => d.time >= peakH4);
+
+  const sliceOrigin = originBars.length > 0 ? originBars : viewH4;
+  const slicePeak   = peakBars.length   > 0 ? peakBars   : viewH4;
+
   const fibColors = ["#0000ff", "#008000", "#008000", "#ff8c00", "#008000", "#008000", "#ff0000"];
 
   for (let k = 0; k < 7; k++) {
-    const line = candleSeries.createPriceLine({
-      price: res.fibPrices[k],
+    const fp = res.fibPrices[k];
+    const targetSlice = (k === 6) ? sliceOrigin : slicePeak;
+    const lineSeries = chart.addLineSeries({
       color: fibColors[k],
       lineWidth: (k === 0 || k === 3 || k === 6) ? 2 : 1,
-      lineStyle: LightweightCharts.LineStyle.Solid,
-      axisLabelVisible: true,
-      title: `Fib ${fibNames[k]}`
+      lastValueVisible: false,
+      priceLineVisible: false,
+      crosshairMarkerVisible: false
     });
-    priceLines.push(line);
+    lineSeries.setData(targetSlice.map(d => ({ time: d.time, value: fp })));
+    fibSeriesList.push(lineSeries);
   }
 
   chart.timeScale().fitContent();
@@ -372,9 +398,10 @@ async function runAnalysis() {
 
   try {
     const endDateUtc = jstToUtcParam(dateStr, timeStr);
+    // H1: 300本起算用310本、H4: 過去300本表示＋最初の足のSMA200計算用に510本取得
     const [dfH1, dfH4Raw] = await Promise.all([
       fetchSeries(pair, "1h", endDateUtc, 310, apiKey),
-      fetchSeries(pair, "4h", endDateUtc, 310, apiKey)
+      fetchSeries(pair, "4h", endDateUtc, 510, apiKey)
     ]);
 
     const res = calcWaveAndFib(dfH1);
@@ -389,7 +416,7 @@ async function runAnalysis() {
     showError(e.message || "エラーが発生しました。");
   } finally {
     btn.disabled = false;
-    btn.textContent = "H4 100本チャートを生成";
+    btn.textContent = "H4 300本チャートを生成";
   }
 }
 </script>
