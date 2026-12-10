@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>FX H4検証チャート送信アプリ</title>
+<title>FX H4検証チャート＆過去エントリー検索</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -19,7 +19,7 @@
   }
   .title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #f8fafc; }
   .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-end; }
-  .col { flex: 1; }
+  .col { flex: 1; min-width: 0; }
   label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
   select, input {
     width: 100%; height: 42px; padding: 0 10px;
@@ -48,18 +48,28 @@
   }
   button.main-btn:active { background: #1d4ed8; }
   button.main-btn:disabled { background: #475569; }
+
+  button.scan-btn {
+    width: 100%; height: 48px;
+    background: #059669; color: #fff; font-weight: bold; font-size: 16px;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  button.scan-btn:active { background: #047857; }
+  button.scan-btn:disabled { background: #475569; }
+
   button.sub-btn {
     width: 100%; background: #334155; color: #fff; font-weight: bold;
     height: 36px; font-size: 13px; margin-top: 8px;
     border: none; border-radius: 8px; cursor: pointer;
   }
+  .hint { font-size: 11px; color: #94a3b8; margin-top: -6px; margin-bottom: 10px; line-height: 1.4; }
   .msg-ok {
     color: #bbf7d0; background: #14532d; border: 1px solid #22c55e;
-    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
   }
   .msg-err {
     color: #fecaca; background: #450a0a; border: 1px solid #ef4444;
-    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
   }
   details summary { font-size: 13px; color: #94a3b8; cursor: pointer; }
 </style>
@@ -79,8 +89,12 @@
   </details>
 </div>
 
+<div id="ok-box" class="msg-ok"></div>
+<div id="err-box" class="msg-err"></div>
+
+<!-- 1. 単発チャート送信 -->
 <div class="card">
-  <div class="title">📊 過去検証チャート（メール送信）</div>
+  <div class="title">📊 過去検証チャート（単発メール送信）</div>
   <div class="row">
     <div class="col" style="flex: 0.9;">
       <label>通貨ペア（10ペア）</label>
@@ -118,13 +132,53 @@
   <button class="main-btn" id="send-btn" onclick="triggerChart()">チャート生成してGmailへ送信</button>
 </div>
 
-<div id="ok-box" class="msg-ok"></div>
-<div id="err-box" class="msg-err"></div>
+<!-- 2. 過去エントリー検索 -->
+<div class="card">
+  <div class="title">🔍 過去エントリー検索（H4確定足）</div>
+  <div class="hint">指定期間のH4確定足（01:00 / 05:00 / 09:00 / 13:00 / 17:00 / 21:00 JST）を全スキャンし、5ルールすべて〇になったエントリー日時一覧をGmailに送ります。</div>
+  <div class="row">
+    <div class="col">
+      <label>検索対象ペア</label>
+      <select id="scan-pair">
+        <option value="ALL">全10通貨ペア</option>
+        <option value="USDJPY">USD/JPY のみ</option>
+        <option value="EURGBP">EUR/GBP のみ</option>
+        <option value="EURJPY">EUR/JPY のみ</option>
+        <option value="EURUSD">EUR/USD のみ</option>
+        <option value="GBPJPY">GBP/JPY のみ</option>
+        <option value="GBPUSD">GBP/USD のみ</option>
+        <option value="AUDJPY">AUD/JPY のみ</option>
+        <option value="AUDUSD">AUD/USD のみ</option>
+        <option value="EURAUD">EUR/AUD のみ</option>
+        <option value="GBPAUD">GBP/AUD のみ</option>
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col">
+      <label>開始日（JST）</label>
+      <input type="date" id="scan-start">
+    </div>
+    <div class="col">
+      <label>終了日（JST）</label>
+      <input type="date" id="scan-end">
+    </div>
+  </div>
+  <button class="scan-btn" id="scan-btn" onclick="triggerScan()">過去のエントリータイミングを検索</button>
+</div>
 
 <script>
 const GH_OWNER = "nyanpey77-glitch";
-const WORKFLOW_FILE = "single_chart.yml";
+const SINGLE_WORKFLOW = "single_chart.yml";
+const SCAN_WORKFLOW   = "backtest_scan.yml";
 let selectedResult = "エントリー";
+
+function fmtDate(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
 
 window.addEventListener("DOMContentLoaded", () => {
   const savedRepo = localStorage.getItem("gh_fx_repo") || "";
@@ -134,13 +188,16 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!savedRepo || !savedToken) {
     document.getElementById("gh-details").open = true;
   }
+
   const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
+  const todayStr = fmtDate(now);
   const hh = String(now.getHours()).padStart(2, "0");
-  document.getElementById("target-date").value = `${yyyy}-${mm}-${dd}`;
+  document.getElementById("target-date").value = todayStr;
   document.getElementById("target-time").value = `${hh}:00`;
+
+  const past = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  document.getElementById("scan-start").value = fmtDate(past);
+  document.getElementById("scan-end").value = todayStr;
 });
 
 function selectResult(val) {
@@ -165,20 +222,43 @@ function saveSettings() {
   document.getElementById("gh-details").open = false;
 }
 
-async function triggerChart() {
-  const okBox = document.getElementById("ok-box");
+function checkAuth() {
   const errBox = document.getElementById("err-box");
-  okBox.style.display = "none";
-  errBox.style.display = "none";
-
   const repo = document.getElementById("gh-repo").value.trim();
   const token = document.getElementById("gh-token").value.trim();
   if (!repo || !token) {
     errBox.textContent = "先に上の「⚙️ GitHub 連携設定」でリポジトリ名とトークンを保存してください。";
     errBox.style.display = "block";
     document.getElementById("gh-details").open = true;
-    return;
+    return null;
   }
+  return { repo, token };
+}
+
+async function dispatchWorkflow(workflowFile, inputs) {
+  const auth = checkAuth();
+  if (!auth) return false;
+  const url = `https://api.github.com/repos/${GH_OWNER}/${auth.repo}/actions/workflows/${workflowFile}/dispatches`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${auth.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ ref: "main", inputs })
+  });
+  if (res.status === 204) return true;
+  const errData = await res.json().catch(() => ({}));
+  throw new Error(`送信エラー (${res.status}): ${errData.message || "リポジトリ名・ワークフロー名・トークン権限を確認してください"}`);
+}
+
+async function triggerChart() {
+  const okBox = document.getElementById("ok-box");
+  const errBox = document.getElementById("err-box");
+  okBox.style.display = "none";
+  errBox.style.display = "none";
 
   const pair = document.getElementById("pair").value;
   const date = document.getElementById("target-date").value;
@@ -194,34 +274,64 @@ async function triggerChart() {
   btn.textContent = "GitHubへ送信中...";
 
   try {
-    const url = `https://api.github.com/repos/${GH_OWNER}/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Accept": "application/vnd.github+json",
-        "Authorization": `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        ref: "main",
-        inputs: { pair, date, time, result: selectedResult }
-      })
-    });
-
-    if (res.status === 204) {
+    const ok = await dispatchWorkflow(SINGLE_WORKFLOW, { pair, date, time, result: selectedResult });
+    if (ok) {
       okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${pair}（${selectedResult} / ${date} ${time} JST）<br>約1分後にGmailへチャート画像が届きます。`;
       okBox.style.display = "block";
-    } else {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(`送信エラー (${res.status}): ${errData.message || "リポジトリ名またはトークン権限を確認してください"}`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   } catch (e) {
     errBox.textContent = e.message;
     errBox.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
   } finally {
     btn.disabled = false;
     btn.textContent = "チャート生成してGmailへ送信";
+  }
+}
+
+async function triggerScan() {
+  const okBox = document.getElementById("ok-box");
+  const errBox = document.getElementById("err-box");
+  okBox.style.display = "none";
+  errBox.style.display = "none";
+
+  const scanPair  = document.getElementById("scan-pair").value;
+  const startDate = document.getElementById("scan-start").value;
+  const endDate   = document.getElementById("scan-end").value;
+  if (!startDate || !endDate) {
+    errBox.textContent = "開始日と終了日を入力してください。";
+    errBox.style.display = "block";
+    return;
+  }
+  if (startDate > endDate) {
+    errBox.textContent = "開始日は終了日以前の日付にしてください。";
+    errBox.style.display = "block";
+    return;
+  }
+
+  const btn = document.getElementById("scan-btn");
+  btn.disabled = true;
+  btn.textContent = "過去スキャン送信中...";
+
+  try {
+    const ok = await dispatchWorkflow(SCAN_WORKFLOW, {
+      scan_pair: scanPair,
+      start_date: startDate,
+      end_date: endDate
+    });
+    if (ok) {
+      okBox.innerHTML = `<b>✅ 過去エントリー検索を開始しました！</b><br>期間：${startDate} 〜 ${endDate}（対象：${scanPair}）<br>約1〜2分後に該当エントリー一覧がGmailへ届きます。`;
+      okBox.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "過去のエントリータイミングを検索";
   }
 }
 </script>
