@@ -511,7 +511,7 @@ function evaluateH4Conditions(barsH1, isBull, price382, price50, price618, price
   };
 }
 
-// Python版の render_chart_png と同一レイアウトのCanvas描画
+// Python版の render_chart_png と同一レイアウトのCanvas描画（上昇＝赤、下降＝青）
 function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
   const dfPlot = closedH4.slice(-80);
   const n = dfPlot.length;
@@ -610,12 +610,12 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
     ctx.stroke();
   }
 
-  // ローソク足
+  // ローソク足（上昇＝赤 #dc2626、下降＝青 #2563eb）
   const barW = Math.max(2, (plotW / n) * 0.58);
   for (let i = 0; i < n; i++) {
     const b = dfPlot[i];
     const cx = toX(i);
-    const col = b.close >= b.open ? "#2563eb" : "#dc2626";
+    const col = b.close >= b.open ? "#dc2626" : "#2563eb";
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
     ctx.lineWidth = 1.1;
