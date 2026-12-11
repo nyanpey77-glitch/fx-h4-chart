@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FX H4確定判定</title>
+  <title>FX H4確定判定（パターンC）</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -156,6 +156,9 @@
   </div>
 
 <script>
+// ==========================================
+// ① 対象ペア & パターンC 確定パラメーター
+// ==========================================
 const TARGET_PAIRS = [
   { pair: "USDJPY", base: "USD", quote: "JPY", ticker: "JPY=X",    digits: 3 },
   { pair: "EURGBP", base: "EUR", quote: "GBP", ticker: "EURGBP=X", digits: 5 },
@@ -178,6 +181,7 @@ const SLOPE_LOOKBACK   = 5;
 const RANGE_CHECK_BARS = 6;
 const ENTRY_ZONE_TOL   = 0.000;
 
+// Yahoo Finance 1時間足取得（CORSプロキシ複数フォールバック対応）
 async function fetchYahooH1(ticker) {
   const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=50d&interval=1h`;
   const proxies = [
@@ -215,6 +219,7 @@ async function fetchYahooH1(ticker) {
   throw new Error(`${ticker} のデータ取得に失敗しました (${lastErr ? lastErr.message : "Network error"})`);
 }
 
+// H1確定足（過去300本起算・実体ベース）による波動カウント・フィボナッチ算出
 function calcWaveAndFibH1(bars) {
   const n = bars.length;
   if (n <= TARGET_BAR + 1) return null;
@@ -380,6 +385,7 @@ function calcWaveAndFibH1(bars) {
   };
 }
 
+// H1 -> H4 リサンプリング & H4確定足による 200SMA / 2波50%接触・2本確定判定
 function evaluateH4Conditions(barsH1, isBull, price382, price50, price618, priceSL, peakTime) {
   const FOUR_H_MS = 4 * 3600 * 1000;
   const mapH4 = new Map();
@@ -405,6 +411,7 @@ function evaluateH4Conditions(barsH1, isBull, price382, price50, price618, price
     }
   }
 
+  // 未確定足（末尾1本）を除いたH4確定足
   const closedH4 = dfH4.slice(0, -1);
   if (closedH4.length < Math.max(RANGE_CHECK_BARS, SLOPE_LOOKBACK + 1, 2) || closedH4[closedH4.length - 1].sma200 == null) {
     return {
@@ -504,7 +511,7 @@ function evaluateH4Conditions(barsH1, isBull, price382, price50, price618, price
   };
 }
 
-// Canvas描画（上昇＝赤 #dc2626、下降＝青 #2563eb）
+// Python版の render_chart_png と同一レイアウトのCanvas描画
 function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
   const dfPlot = closedH4.slice(-80);
   const n = dfPlot.length;
@@ -518,6 +525,7 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
 
+  // 左側テキストラベル領域
   const labels = [
     [`Fib 0% : ${res.fib0.toFixed(digits)}`,     "#2563eb"],
     [`Fib 23.6% : ${res.fib236.toFixed(digits)}`, "#15803d"],
@@ -539,11 +547,13 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
     yTxt += 41;
   }
 
+  // 右側チャート枠
   const plotX = 305;
   const plotY = 20;
   const plotW = W - plotX - 18;
   const plotH = H - plotY - 36;
 
+  // 価格レンジ計算
   let minP = Infinity, maxP = -Infinity;
   const fibVals = [res.fib0, res.fib236, res.fib382, res.fib50, res.fib618, res.fib764, res.fib100];
   for (const v of fibVals) {
@@ -565,6 +575,7 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
   const toX = (i) => plotX + ((i + 0.5) / n) * plotW;
   const toY = (p) => plotY + ((maxP - p) / (maxP - minP)) * plotH;
 
+  // グリッド線
   ctx.strokeStyle = "#e2e8f0";
   ctx.lineWidth = 1;
   for (let g = 1; g <= 4; g++) {
@@ -575,6 +586,7 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
     ctx.stroke();
   }
 
+  // Fib 水平ライン（右側70本分）
   const xStartIdx = Math.max(0, n - 68);
   const xStartPx  = toX(xStartIdx);
   const xEndPx    = toX(n - 1);
@@ -598,12 +610,12 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
     ctx.stroke();
   }
 
-  // ローソク足（上昇＝赤 #dc2626、下降＝青 #2563eb）
+  // ローソク足
   const barW = Math.max(2, (plotW / n) * 0.58);
   for (let i = 0; i < n; i++) {
     const b = dfPlot[i];
     const cx = toX(i);
-    const col = b.close >= b.open ? "#dc2626" : "#2563eb";
+    const col = b.close >= b.open ? "#2563eb" : "#dc2626";
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
     ctx.lineWidth = 1.1;
@@ -620,6 +632,7 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
     ctx.fillRect(cx - barW / 2, topY, barW, bodyH);
   }
 
+  // 200SMA ライン
   ctx.strokeStyle = "#0284c7";
   ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -637,6 +650,7 @@ function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
   }
   ctx.stroke();
 
+  // チャート外枠
   ctx.strokeStyle = "#cbd5e1";
   ctx.lineWidth = 1.2;
   ctx.strokeRect(plotX, plotY, plotW, plotH);
@@ -682,6 +696,7 @@ async function runAnalysis() {
       pairRaw[item.pair] = { bars, res, retracementPct, waveRange };
     }
 
+    // 5通貨 強弱ランキング描画
     const sortedCcy = Object.entries(currencyTotals).sort((a, b) => b[1] - a[1]);
     rankEl.innerHTML = sortedCcy.map(([ccy, score], idx) => {
       const side = score > 0 ? "買い" : (score < 0 ? "売り" : "中立");
@@ -689,6 +704,7 @@ async function runAnalysis() {
       return `<div>${idx + 1}位：${ccy}（${signStr}点 / ${side}）</div>`;
     }).join("");
 
+    // 全10ペア 判定カード描画
     cardsEl.innerHTML = "";
     const hitPairs = [];
 
@@ -710,6 +726,7 @@ async function runAnalysis() {
         bars, isBull, res.fib382, res.fib50, res.fib618, res.fib100, res.peakTime
       );
 
+      // パターンC：点差8↑・50%確定・ボラ0.70〜2.50% でエントリー成立（200MA一致ならSランク、不一致ならAランク）
       const isEntry = diffOk && biasMatch && volaOk && h4Info.candleConfirmed;
       const isSRank = isEntry && h4Info.smaOk;
 
@@ -719,7 +736,7 @@ async function runAnalysis() {
 
       let biasTxt, scoreTxt;
       if (bTotal >= qTotal) {
-        biasTxt  = `（${item.base}＞{item.quote}）`;
+        biasTxt  = `（${item.base}＞${item.quote}）`;
         scoreTxt = `差${diff}点（${item.base}${fmtScore(bTotal)}＞${item.quote}${fmtScore(qTotal)}）`;
       } else {
         biasTxt  = `（${item.quote}＞${item.base}）`;
@@ -757,7 +774,7 @@ async function runAnalysis() {
 
         if (isSRank) {
           cardClass = "card s-rank";
-          hitPairs.push(`S:${chartPair} {dirLbl}`);
+          hitPairs.push(`S:${chartPair} ${dirLbl}`);
           judgeHtml = `
             <div class="judge-s">★Sランク判定（200MA一致・高勝率枠）</div>
             <div class="entry-detail">・Entry(50%)：${entryP.toFixed(d)} / SL(100%)：${slP.toFixed(d)}</div>
