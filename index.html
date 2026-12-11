@@ -1,826 +1,339 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FX H4確定判定（パターンC）</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Meiryo", sans-serif;
-      color: #1e293b;
-      background: #f1f5f9;
-      margin: 0;
-      padding: 12px;
-    }
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 14px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
-    }
-    .header-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 2px solid #94a3b8;
-    }
-    .header-title {
-      font-weight: bold;
-      font-size: 17px;
-      color: #0f172a;
-    }
-    .btn-reload {
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      padding: 7px 14px;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-reload:disabled {
-      background: #94a3b8;
-      cursor: not-allowed;
-    }
-    .status-text {
-      font-size: 12px;
-      color: #475569;
-      margin-bottom: 12px;
-    }
-    .section-title {
-      font-weight: bold;
-      font-size: 17px;
-      color: #0f172a;
-      padding-bottom: 6px;
-      border-bottom: 2px solid #94a3b8;
-      margin: 16px 0 10px;
-    }
-    .rank-box {
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 18px;
-      font-size: 15px;
-      line-height: 1.7;
-    }
-    .card {
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-    .card.s-rank {
-      border-color: #16a34a;
-      background: #f0fdf4;
-    }
-    .card.a-rank {
-      border-color: #0284c7;
-      background: #f0f9ff;
-    }
-    .card-title {
-      font-weight: bold;
-      font-size: 16px;
-      color: #0f172a;
-      margin-bottom: 6px;
-    }
-    .card-line {
-      font-size: 14.5px;
-      color: #1e293b;
-      line-height: 1.65;
-    }
-    .judge-s {
-      font-size: 15px;
-      font-weight: bold;
-      color: #15803d;
-      margin-top: 2px;
-    }
-    .judge-a {
-      font-size: 15px;
-      font-weight: bold;
-      color: #0369a1;
-      margin-top: 2px;
-    }
-    .entry-detail {
-      font-size: 13px;
-      font-weight: bold;
-      color: #0f172a;
-      line-height: 1.55;
-    }
-    .chart-wrap {
-      margin-top: 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      overflow: hidden;
-      background: #ffffff;
-    }
-    canvas {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-    .error-box {
-      background: #fef2f2;
-      border: 1px solid #f87171;
-      color: #b91c1c;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      margin-bottom: 12px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>FX H4検証チャート＆過去エントリー検索</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+    background: #0f172a; color: #f8fafc;
+  }
+  .card {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 12px; padding: 14px; margin-bottom: 12px;
+  }
+  .title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #f8fafc; }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-end; }
+  .col { flex: 1; min-width: 0; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+  select, input {
+    width: 100%; height: 42px; padding: 0 10px;
+    background: #0f172a; color: #f8fafc;
+    border: 1px solid #475569; border-radius: 8px; font-size: 15px;
+  }
+  .toggle-group {
+    display: flex; gap: 6px; height: 42px;
+  }
+  .toggle-btn {
+    flex: 1; height: 42px; padding: 0 4px;
+    background: #0f172a; color: #94a3b8;
+    border: 1px solid #475569; border-radius: 8px;
+    font-weight: bold; font-size: 12px; white-space: nowrap; cursor: pointer;
+  }
+  .toggle-btn.active-entry {
+    background: #2563eb; color: #ffffff; border-color: #3b82f6;
+  }
+  .toggle-btn.active-exit {
+    background: #d97706; color: #ffffff; border-color: #f59e0b;
+  }
+  button.main-btn {
+    width: 100%; height: 48px;
+    background: #2563eb; color: #fff; font-weight: bold; font-size: 16px;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  button.main-btn:active { background: #1d4ed8; }
+  button.main-btn:disabled { background: #475569; }
+
+  button.scan-btn {
+    width: 100%; height: 48px;
+    background: #059669; color: #fff; font-weight: bold; font-size: 16px;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  button.scan-btn:active { background: #047857; }
+  button.scan-btn:disabled { background: #475569; }
+
+  button.sub-btn {
+    width: 100%; background: #334155; color: #fff; font-weight: bold;
+    height: 36px; font-size: 13px; margin-top: 8px;
+    border: none; border-radius: 8px; cursor: pointer;
+  }
+  .hint { font-size: 11px; color: #94a3b8; margin-top: -6px; margin-bottom: 10px; line-height: 1.4; }
+  .msg-ok {
+    color: #bbf7d0; background: #14532d; border: 1px solid #22c55e;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
+  }
+  .msg-err {
+    color: #fecaca; background: #450a0a; border: 1px solid #ef4444;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
+  }
+  details summary { font-size: 13px; color: #94a3b8; cursor: pointer; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <div class="header-bar">
-      <div class="header-title">FX H4確定判定（パターンC：300本・点差8↑）</div>
-      <button id="reloadBtn" class="btn-reload" onclick="runAnalysis()">最新データ取得</button>
+
+<div class="card">
+  <details id="gh-details">
+    <summary>⚙️ GitHub 連携設定（初回のみ）</summary>
+    <div style="margin-top:10px;">
+      <label>既存FXリポジトリ名（例：fx-auto）</label>
+      <input type="text" id="gh-repo" placeholder="リポジトリ名のみ入力" style="margin-bottom:8px;">
+      <label>GitHub Personal Access Token（Actions権限）</label>
+      <input type="password" id="gh-token" placeholder="github_pat_... または ghp_...">
+      <button class="sub-btn" onclick="saveSettings()">設定を端末に保存</button>
     </div>
-    <div id="statusText" class="status-text">データを取得中...</div>
-    <div id="errorBox" class="error-box" style="display:none;"></div>
+  </details>
+</div>
 
-    <div class="section-title">■ 5通貨 強弱ランキング</div>
-    <div id="rankBox" class="rank-box">読み込み中...</div>
+<div id="ok-box" class="msg-ok"></div>
+<div id="err-box" class="msg-err"></div>
 
-    <div class="section-title">■ 全10ペア 判定一覧（分析＋チャート）</div>
-    <div id="cardsContainer"></div>
+<!-- 1. 単発チャート送信 -->
+<div class="card">
+  <div class="title">📊 過去検証チャート（単発メール送信）</div>
+  <div class="row">
+    <div class="col" style="flex: 0.9;">
+      <label>通貨ペア（10ペア）</label>
+      <select id="pair">
+        <option value="USDJPY">USD/JPY</option>
+        <option value="EURGBP">EUR/GBP</option>
+        <option value="EURJPY">EUR/JPY</option>
+        <option value="EURUSD">EUR/USD</option>
+        <option value="GBPJPY">GBP/JPY</option>
+        <option value="GBPUSD">GBP/USD</option>
+        <option value="AUDJPY">AUD/JPY</option>
+        <option value="AUDUSD">AUD/USD</option>
+        <option value="EURAUD">EUR/AUD</option>
+        <option value="GBPAUD">GBP/AUD</option>
+      </select>
+    </div>
+    <div class="col" style="flex: 1.1;">
+      <label>タイミング</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-entry" class="toggle-btn active-entry" onclick="selectResult('エントリー')">エントリー</button>
+        <button type="button" id="btn-exit" class="toggle-btn" onclick="selectResult('利確/損切')">利確/損切</button>
+      </div>
+    </div>
   </div>
+  <div class="row">
+    <div class="col">
+      <label>日付（JST）</label>
+      <input type="date" id="target-date">
+    </div>
+    <div class="col">
+      <label>時間（JST）</label>
+      <input type="time" id="target-time" step="3600">
+    </div>
+  </div>
+  <button class="main-btn" id="send-btn" onclick="triggerChart()">チャート生成してGmailへ送信</button>
+</div>
+
+<!-- 2. 過去エントリー検索 -->
+<div class="card">
+  <div class="title">🔍 過去エントリー検索（H4確定足）</div>
+  <div class="hint">指定期間のH4確定足（01:00 / 05:00 / 09:00 / 13:00 / 17:00 / 21:00 JST）を全スキャンし、5ルールすべて〇になったエントリー日時一覧をGmailに送ります。</div>
+  <div class="row">
+    <div class="col">
+      <label>検索対象ペア</label>
+      <select id="scan-pair">
+        <option value="ALL">全10通貨ペア</option>
+        <option value="USDJPY">USD/JPY のみ</option>
+        <option value="EURGBP">EUR/GBP のみ</option>
+        <option value="EURJPY">EUR/JPY のみ</option>
+        <option value="EURUSD">EUR/USD のみ</option>
+        <option value="GBPJPY">GBP/JPY のみ</option>
+        <option value="GBPUSD">GBP/USD のみ</option>
+        <option value="AUDJPY">AUD/JPY のみ</option>
+        <option value="AUDUSD">AUD/USD のみ</option>
+        <option value="EURAUD">EUR/AUD のみ</option>
+        <option value="GBPAUD">GBP/AUD のみ</option>
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col">
+      <label>開始日（JST）</label>
+      <input type="date" id="scan-start">
+    </div>
+    <div class="col">
+      <label>終了日（JST）</label>
+      <input type="date" id="scan-end">
+    </div>
+  </div>
+  <button class="scan-btn" id="scan-btn" onclick="triggerScan()">過去のエントリータイミングを検索</button>
+</div>
 
 <script>
-// ==========================================
-// ① 対象ペア & パターンC 確定パラメーター
-// ==========================================
-const TARGET_PAIRS = [
-  { pair: "USDJPY", base: "USD", quote: "JPY", ticker: "JPY=X",    digits: 3 },
-  { pair: "EURGBP", base: "EUR", quote: "GBP", ticker: "EURGBP=X", digits: 5 },
-  { pair: "EURJPY", base: "EUR", quote: "JPY", ticker: "EURJPY=X", digits: 3 },
-  { pair: "EURUSD", base: "EUR", quote: "USD", ticker: "EURUSD=X", digits: 5 },
-  { pair: "GBPJPY", base: "GBP", quote: "JPY", ticker: "GBPJPY=X", digits: 3 },
-  { pair: "GBPUSD", base: "GBP", quote: "USD", ticker: "GBPUSD=X", digits: 5 },
-  { pair: "AUDJPY", base: "AUD", quote: "JPY", ticker: "AUDJPY=X", digits: 3 },
-  { pair: "AUDUSD", base: "AUD", quote: "USD", ticker: "AUDUSD=X", digits: 5 },
-  { pair: "EURAUD", base: "EUR", quote: "AUD", ticker: "EURAUD=X", digits: 5 },
-  { pair: "GBPAUD", base: "GBP", quote: "AUD", ticker: "GBPAUD=X", digits: 5 },
-];
+const GH_OWNER = "nyanpey77-glitch";
+const SINGLE_WORKFLOW = "single_chart.yml";
+const SCAN_WORKFLOW   = "backtest_scan.yml";
+let selectedResult = "エントリー";
 
-const TARGET_BAR       = 300;
-const MIN_SCORE_DIFF   = 8;
-const MIN_VOLA_PCT     = 0.70;
-const MAX_VOLA_PCT     = 2.50;
-const SMA_PERIOD       = 200;
-const SLOPE_LOOKBACK   = 5;
-const RANGE_CHECK_BARS = 6;
-const ENTRY_ZONE_TOL   = 0.000;
-
-// Yahoo Finance 1時間足取得（CORSプロキシ複数フォールバック対応）
-async function fetchYahooH1(ticker) {
-  const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=50d&interval=1h`;
-  const proxies = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(yfUrl)}`,
-    `https://corsproxy.io/?${encodeURIComponent(yfUrl)}`
-  ];
-
-  let lastErr = null;
-  for (const url of proxies) {
-    try {
-      const resp = await fetch(url, { cache: "no-store" });
-      if (!resp.ok) continue;
-      const json = await resp.json();
-      const result = json?.chart?.result?.[0];
-      if (!result || !result.timestamp) continue;
-
-      const ts = result.timestamp;
-      const q  = result.indicators.quote[0];
-      const bars = [];
-      for (let i = 0; i < ts.length; i++) {
-        if (q.open[i] == null || q.high[i] == null || q.low[i] == null || q.close[i] == null) continue;
-        bars.push({
-          time:  ts[i] * 1000,
-          open:  Number(q.open[i]),
-          high:  Number(q.high[i]),
-          low:   Number(q.low[i]),
-          close: Number(q.close[i]),
-        });
-      }
-      if (bars.length > TARGET_BAR + 10) return bars;
-    } catch (e) {
-      lastErr = e;
-    }
-  }
-  throw new Error(`${ticker} のデータ取得に失敗しました (${lastErr ? lastErr.message : "Network error"})`);
+function fmtDate(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
 }
 
-// H1確定足（過去300本起算・実体ベース）による波動カウント・フィボナッチ算出
-function calcWaveAndFibH1(bars) {
-  const n = bars.length;
-  if (n <= TARGET_BAR + 1) return null;
-
-  const lastClosedClose = bars[n - 2].close;
-  const idxA = n - 1 - TARGET_BAR;
-  const highA = bars[idxA].high;
-  const lowA  = bars[idxA].low;
-
-  let isBull = false;
-  let originPrice = highA;
-  let originIdx   = idxA;
-  let wave1Price  = lowA;
-  let wave1Idx    = idxA;
-  let wave2Price  = 0.0;
-  let wave2Idx    = 0;
-  let wave3Price  = 0.0;
-  let wave3Idx    = 0;
-  let phase = 0;
-
-  for (let i = idxA + 1; i < n - 1; i++) {
-    const op = bars[i].open;
-    const cl = bars[i].close;
-    const hi = bars[i].high;
-    const lo = bars[i].low;
-    const bodyTop = op > cl ? op : cl;
-    const bodyBot = op < cl ? op : cl;
-
-    if (isBull) {
-      const rangeW1 = wave1Price - originPrice;
-      const fib382W1 = wave1Price - rangeW1 * 0.382;
-
-      if (phase === 0) {
-        if (bodyTop > wave1Price) {
-          wave1Price = hi;
-          wave1Idx   = i;
-        } else if (rangeW1 > 0.0 && bodyBot <= fib382W1) {
-          phase = 1;
-          wave2Price = lo;
-          wave2Idx   = i;
-        }
-      } else if (phase === 1) {
-        if (bodyBot < wave2Price && bodyBot >= originPrice) {
-          wave2Price = lo;
-          wave2Idx   = i;
-        }
-        if (bodyBot < originPrice) {
-          const prevW1 = wave1Price, prevW1Idx = wave1Idx;
-          originPrice = prevW1;
-          originIdx   = prevW1Idx;
-          if (bodyTop < originPrice) {
-            isBull = false;
-            wave1Price = lo; wave1Idx = i;
-          } else {
-            wave1Price = hi; wave1Idx = i;
-          }
-          wave2Price = 0.0; wave3Price = 0.0;
-          phase = 0;
-          continue;
-        }
-        if (bodyTop > wave1Price) {
-          wave3Price = hi;
-          wave3Idx   = i;
-          phase = 2;
-        }
-      } else if (phase === 2) {
-        if (bodyTop > wave3Price) {
-          wave3Price = hi;
-          wave3Idx   = i;
-        }
-        const rangeW23 = wave3Price - wave2Price;
-        const fib382W23 = wave3Price - rangeW23 * 0.382;
-        if (rangeW23 > 0.0 && bodyBot <= fib382W23) {
-          originPrice = wave2Price; originIdx = wave2Idx;
-          wave1Price  = wave3Price; wave1Idx  = wave3Idx;
-          wave2Price = 0.0; wave3Price = 0.0;
-          phase = 0;
-        }
-      }
-    } else {
-      const rangeW1 = originPrice - wave1Price;
-      const fib382W1 = wave1Price + rangeW1 * 0.382;
-
-      if (phase === 0) {
-        if (bodyBot < wave1Price) {
-          wave1Price = lo;
-          wave1Idx   = i;
-        } else if (rangeW1 > 0.0 && bodyTop >= fib382W1) {
-          phase = 1;
-          wave2Price = hi;
-          wave2Idx   = i;
-        }
-      } else if (phase === 1) {
-        if (bodyTop > wave2Price && bodyTop <= originPrice) {
-          wave2Price = hi;
-          wave2Idx   = i;
-        }
-        if (bodyTop > originPrice) {
-          const prevW1 = wave1Price, prevW1Idx = wave1Idx;
-          originPrice = prevW1;
-          originIdx   = prevW1Idx;
-          if (bodyBot > originPrice) {
-            isBull = true;
-            wave1Price = hi; wave1Idx = i;
-          } else {
-            wave1Price = lo; wave1Idx = i;
-          }
-          wave2Price = 0.0; wave3Price = 0.0;
-          phase = 0;
-          continue;
-        }
-        if (bodyBot < wave1Price) {
-          wave3Price = lo;
-          wave3Idx   = i;
-          phase = 2;
-        }
-      } else if (phase === 2) {
-        if (bodyBot < wave3Price) {
-          wave3Price = lo;
-          wave3Idx   = i;
-        }
-        const rangeW23 = wave2Price - wave3Price;
-        const fib382W23 = wave3Price + rangeW23 * 0.382;
-        if (rangeW23 > 0.0 && bodyTop >= fib382W23) {
-          originPrice = wave2Price; originIdx = wave2Idx;
-          wave1Price  = wave3Price; wave1Idx  = wave3Idx;
-          wave2Price = 0.0; wave3Price = 0.0;
-          phase = 0;
-        }
-      }
-    }
+window.addEventListener("DOMContentLoaded", () => {
+  const savedRepo = localStorage.getItem("gh_fx_repo") || "";
+  const savedToken = localStorage.getItem("gh_fx_token") || "";
+  document.getElementById("gh-repo").value = savedRepo;
+  document.getElementById("gh-token").value = savedToken;
+  if (!savedRepo || !savedToken) {
+    document.getElementById("gh-details").open = true;
   }
 
-  const baseOrigin = phase === 2 ? wave2Price : originPrice;
-  const basePeak   = phase === 2 ? wave3Price : wave1Price;
-  const peakIdx    = phase === 2 ? wave3Idx   : wave1Idx;
-  const waveRange  = Math.abs(basePeak - baseOrigin);
-  if (waveRange <= 0) return null;
+  const now = new Date();
+  const todayStr = fmtDate(now);
+  const hh = String(now.getHours()).padStart(2, "0");
+  document.getElementById("target-date").value = todayStr;
+  document.getElementById("target-time").value = `${hh}:00`;
 
-  let fib0, fib236, fib382, fib50, fib618, fib764, fib100;
-  if (isBull) {
-    fib0   = basePeak;
-    fib236 = basePeak - waveRange * 0.236;
-    fib382 = basePeak - waveRange * 0.382;
-    fib50  = basePeak - waveRange * 0.500;
-    fib618 = basePeak - waveRange * 0.618;
-    fib764 = basePeak - waveRange * 0.764;
-    fib100 = baseOrigin;
+  const past = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  document.getElementById("scan-start").value = fmtDate(past);
+  document.getElementById("scan-end").value = todayStr;
+});
+
+function selectResult(val) {
+  selectedResult = val;
+  const btnEntry = document.getElementById("btn-entry");
+  const btnExit = document.getElementById("btn-exit");
+  if (val === "エントリー") {
+    btnEntry.className = "toggle-btn active-entry";
+    btnExit.className = "toggle-btn";
   } else {
-    fib0   = basePeak;
-    fib236 = basePeak + waveRange * 0.236;
-    fib382 = basePeak + waveRange * 0.382;
-    fib50  = basePeak + waveRange * 0.500;
-    fib618 = basePeak + waveRange * 0.618;
-    fib764 = basePeak + waveRange * 0.764;
-    fib100 = baseOrigin;
+    btnEntry.className = "toggle-btn";
+    btnExit.className = "toggle-btn active-exit";
   }
-
-  return {
-    isBull, fib0, fib236, fib382, fib50, fib618, fib764, fib100,
-    close: lastClosedClose,
-    peakTime: bars[peakIdx].time,
-  };
 }
 
-// H1 -> H4 リサンプリング & H4確定足による 200SMA / 2波50%接触・2本確定判定
-function evaluateH4Conditions(barsH1, isBull, price382, price50, price618, priceSL, peakTime) {
-  const FOUR_H_MS = 4 * 3600 * 1000;
-  const mapH4 = new Map();
-
-  for (const b of barsH1) {
-    const bucket = Math.floor(b.time / FOUR_H_MS) * FOUR_H_MS;
-    if (!mapH4.has(bucket)) {
-      mapH4.set(bucket, { time: bucket, open: b.open, high: b.high, low: b.low, close: b.close, sma200: null });
-    } else {
-      const cur = mapH4.get(bucket);
-      if (b.high > cur.high) cur.high = b.high;
-      if (b.low  < cur.low)  cur.low  = b.low;
-      cur.close = b.close;
-    }
-  }
-
-  const dfH4 = Array.from(mapH4.values()).sort((a, b) => a.time - b.time);
-  for (let i = 0; i < dfH4.length; i++) {
-    if (i >= SMA_PERIOD - 1) {
-      let sum = 0;
-      for (let j = i - SMA_PERIOD + 1; j <= i; j++) sum += dfH4[j].close;
-      dfH4[i].sma200 = sum / SMA_PERIOD;
-    }
-  }
-
-  // 未確定足（末尾1本）を除いたH4確定足
-  const closedH4 = dfH4.slice(0, -1);
-  if (closedH4.length < Math.max(RANGE_CHECK_BARS, SLOPE_LOOKBACK + 1, 2) || closedH4[closedH4.length - 1].sma200 == null) {
-    return {
-      dfH4: closedH4,
-      smaOk: false,
-      smaReason: "SMA200データ不足",
-      candleConfirmed: false,
-      candleReason: "H4データ不足",
-      h4Close: closedH4.length > 0 ? closedH4[closedH4.length - 1].close : 0,
-      h4Sma200: 0,
-    };
-  }
-
-  const bar1 = closedH4[closedH4.length - 1];
-  const bar2 = closedH4[closedH4.length - 2];
-  const sma1 = bar1.sma200;
-  const smaPrev = closedH4[closedH4.length - 1 - SLOPE_LOOKBACK].sma200;
-
-  const slopeDiff = sma1 - smaPrev;
-  let posOk, slopeOk, dirLabel;
-  if (isBull) {
-    posOk    = bar1.close > sma1;
-    slopeOk  = slopeDiff > 0;
-    dirLabel = slopeOk ? "上向き" : "下/横ばい";
-  } else {
-    posOk    = bar1.close < sma1;
-    slopeOk  = slopeDiff < 0;
-    dirLabel = slopeOk ? "下向き" : "上/横ばい";
-  }
-
-  const recentBars = closedH4.slice(-RANGE_CHECK_BARS);
-  let crossCount = 0;
-  for (const rb of recentBars) {
-    if (rb.sma200 != null && rb.high >= rb.sma200 && rb.low <= rb.sma200) crossCount++;
-  }
-  const notRange = crossCount < Math.floor(RANGE_CHECK_BARS / 2);
-
-  const smaOk = posOk && slopeOk && notRange;
-  let smaReason;
-  if (!notRange) {
-    smaReason = "NG（横ばいレンジ）";
-  } else if (!posOk) {
-    smaReason = `NG（SMA200${isBull ? "下" : "上"}）`;
-  } else if (!slopeOk) {
-    smaReason = `NG（傾き${dirLabel}）`;
-  } else {
-    smaReason = `OK（一致・${dirLabel}）`;
-  }
-
-  const waveRange = Math.abs(price50 - priceSL) * 2.0;
-  const tol = waveRange * ENTRY_ZONE_TOL;
-  const peakH4Start = Math.floor(peakTime / FOUR_H_MS) * FOUR_H_MS;
-
-  let wave2Bars = closedH4.filter(b => b.time >= peakH4Start);
-  if (wave2Bars.length === 0) wave2Bars = closedH4.slice(-2);
-
-  const touched50 = wave2Bars.some(b => b.low <= (price50 + tol) && b.high >= (price50 - tol));
-
-  const zoneHigh = Math.max(price382, price618);
-  const zoneLow  = Math.min(price382, price618);
-  const inZone1  = (zoneLow <= bar1.close && bar1.close <= zoneHigh);
-  const inZone2  = (zoneLow <= bar2.close && bar2.close <= zoneHigh);
-
-  let heldWithinSL, confirmedTurn;
-  if (isBull) {
-    heldWithinSL  = (bar1.close > priceSL) && (bar2.close > priceSL);
-    const twoBull = (bar1.close > bar1.open) && (bar2.close > bar2.open);
-    confirmedTurn = inZone1 && inZone2 && twoBull;
-  } else {
-    heldWithinSL  = (bar1.close < priceSL) && (bar2.close < priceSL);
-    const twoBear = (bar1.close < bar1.open) && (bar2.close < bar2.open);
-    confirmedTurn = inZone1 && inZone2 && twoBear;
-  }
-
-  const candleConfirmed = touched50 && heldWithinSL && confirmedTurn;
-  let candleReason;
-  if (!touched50) {
-    candleReason = "2波50%未接触";
-  } else if (!heldWithinSL) {
-    candleReason = "SL(100%)割れ";
-  } else if (!(inZone1 && inZone2)) {
-    candleReason = "ゾーン(38.2〜61.8%)外";
-  } else if (!confirmedTurn) {
-    candleReason = `${isBull ? "陽線" : "陰線"}2本未確定`;
-  } else {
-    candleReason = "2波50%接触・2本確定";
-  }
-
-  return {
-    dfH4: closedH4,
-    smaOk,
-    smaReason,
-    candleConfirmed,
-    candleReason,
-    h4Close: bar1.close,
-    h4Sma200: sma1,
-  };
+function saveSettings() {
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  localStorage.setItem("gh_fx_repo", repo);
+  localStorage.setItem("gh_fx_token", token);
+  alert("GitHub連携設定を端末に保存しました");
+  document.getElementById("gh-details").open = false;
 }
 
-// Python版の render_chart_png と同一レイアウトのCanvas描画（上昇＝赤、下降＝青）
-function drawChartCanvas(canvas, pair, closedH4, res, h4Info, digits) {
-  const dfPlot = closedH4.slice(-80);
-  const n = dfPlot.length;
-
-  const W = 988;
-  const H = 468;
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, W, H);
-
-  // 左側テキストラベル領域
-  const labels = [
-    [`Fib 0% : ${res.fib0.toFixed(digits)}`,     "#2563eb"],
-    [`Fib 23.6% : ${res.fib236.toFixed(digits)}`, "#15803d"],
-    [`Fib 38.2% : ${res.fib382.toFixed(digits)}`, "#15803d"],
-    [`Fib 50% : ${res.fib50.toFixed(digits)}`,    "#ea580c"],
-    [`Fib 61.8% : ${res.fib618.toFixed(digits)}`, "#15803d"],
-    [`Fib 76.4% : ${res.fib764.toFixed(digits)}`, "#15803d"],
-    [`Fib 100% : ${res.fib100.toFixed(digits)}`,  "#dc2626"],
-    [`Close : ${h4Info.h4Close.toFixed(digits)}`,   "#0f172a"],
-    [`200MA : ${h4Info.h4Sma200.toFixed(digits)}`,  "#0284c7"],
-    [`${pair} (H4)`,                                "#0f172a"],
-  ];
-
-  ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, Meiryo, sans-serif";
-  let yTxt = 38;
-  for (const [txt, col] of labels) {
-    ctx.fillStyle = col;
-    ctx.fillText(txt, 14, yTxt);
-    yTxt += 41;
+function checkAuth() {
+  const errBox = document.getElementById("err-box");
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  if (!repo || !token) {
+    errBox.textContent = "先に上の「⚙️ GitHub 連携設定」でリポジトリ名とトークンを保存してください。";
+    errBox.style.display = "block";
+    document.getElementById("gh-details").open = true;
+    return null;
   }
-
-  // 右側チャート枠
-  const plotX = 305;
-  const plotY = 20;
-  const plotW = W - plotX - 18;
-  const plotH = H - plotY - 36;
-
-  // 価格レンジ計算
-  let minP = Infinity, maxP = -Infinity;
-  const fibVals = [res.fib0, res.fib236, res.fib382, res.fib50, res.fib618, res.fib764, res.fib100];
-  for (const v of fibVals) {
-    if (v < minP) minP = v;
-    if (v > maxP) maxP = v;
-  }
-  for (const b of dfPlot) {
-    if (b.low < minP) minP = b.low;
-    if (b.high > maxP) maxP = b.high;
-    if (b.sma200 != null) {
-      if (b.sma200 < minP) minP = b.sma200;
-      if (b.sma200 > maxP) maxP = b.sma200;
-    }
-  }
-  const pad = (maxP - minP) * 0.05 || 0.01;
-  minP -= pad;
-  maxP += pad;
-
-  const toX = (i) => plotX + ((i + 0.5) / n) * plotW;
-  const toY = (p) => plotY + ((maxP - p) / (maxP - minP)) * plotH;
-
-  // グリッド線
-  ctx.strokeStyle = "#e2e8f0";
-  ctx.lineWidth = 1;
-  for (let g = 1; g <= 4; g++) {
-    const gy = plotY + (plotH * g) / 5;
-    ctx.beginPath();
-    ctx.moveTo(plotX, gy);
-    ctx.lineTo(plotX + plotW, gy);
-    ctx.stroke();
-  }
-
-  // Fib 水平ライン（右側70本分）
-  const xStartIdx = Math.max(0, n - 68);
-  const xStartPx  = toX(xStartIdx);
-  const xEndPx    = toX(n - 1);
-
-  const fibLines = [
-    [res.fib0,   "#2563eb", 1.6],
-    [res.fib236, "#16a34a", 1.0],
-    [res.fib382, "#16a34a", 1.0],
-    [res.fib50,  "#ea580c", 1.6],
-    [res.fib618, "#16a34a", 1.0],
-    [res.fib764, "#16a34a", 1.0],
-    [res.fib100, "#dc2626", 1.6],
-  ];
-  for (const [val, col, lw] of fibLines) {
-    const fy = toY(val);
-    ctx.strokeStyle = col;
-    ctx.lineWidth = lw;
-    ctx.beginPath();
-    ctx.moveTo(xStartPx, fy);
-    ctx.lineTo(xEndPx, fy);
-    ctx.stroke();
-  }
-
-  // ローソク足（上昇＝赤 #dc2626、下降＝青 #2563eb）
-  const barW = Math.max(2, (plotW / n) * 0.58);
-  for (let i = 0; i < n; i++) {
-    const b = dfPlot[i];
-    const cx = toX(i);
-    const col = b.close >= b.open ? "#dc2626" : "#2563eb";
-    ctx.strokeStyle = col;
-    ctx.fillStyle = col;
-    ctx.lineWidth = 1.1;
-
-    ctx.beginPath();
-    ctx.moveTo(cx, toY(b.high));
-    ctx.lineTo(cx, toY(b.low));
-    ctx.stroke();
-
-    const yOpen  = toY(b.open);
-    const yClose = toY(b.close);
-    const topY   = Math.min(yOpen, yClose);
-    const bodyH  = Math.max(1.2, Math.abs(yClose - yOpen));
-    ctx.fillRect(cx - barW / 2, topY, barW, bodyH);
-  }
-
-  // 200SMA ライン
-  ctx.strokeStyle = "#0284c7";
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  let started = false;
-  for (let i = 0; i < n; i++) {
-    if (dfPlot[i].sma200 == null) continue;
-    const sx = toX(i);
-    const sy = toY(dfPlot[i].sma200);
-    if (!started) {
-      ctx.moveTo(sx, sy);
-      started = true;
-    } else {
-      ctx.lineTo(sx, sy);
-    }
-  }
-  ctx.stroke();
-
-  // チャート外枠
-  ctx.strokeStyle = "#cbd5e1";
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(plotX, plotY, plotW, plotH);
+  return { repo, token };
 }
 
-async function runAnalysis() {
-  const btn = document.getElementById("reloadBtn");
-  const statusEl = document.getElementById("statusText");
-  const errorEl = document.getElementById("errorBox");
-  const rankEl = document.getElementById("rankBox");
-  const cardsEl = document.getElementById("cardsContainer");
+async function dispatchWorkflow(workflowFile, inputs) {
+  const auth = checkAuth();
+  if (!auth) return false;
+  const url = `https://api.github.com/repos/${GH_OWNER}/${auth.repo}/actions/workflows/${workflowFile}/dispatches`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${auth.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ ref: "main", inputs })
+  });
+  if (res.status === 204) return true;
+  const errData = await res.json().catch(() => ({}));
+  throw new Error(`送信エラー (${res.status}): ${errData.message || "リポジトリ名・ワークフロー名・トークン権限を確認してください"}`);
+}
 
+async function triggerChart() {
+  const okBox = document.getElementById("ok-box");
+  const errBox = document.getElementById("err-box");
+  okBox.style.display = "none";
+  errBox.style.display = "none";
+
+  const pair = document.getElementById("pair").value;
+  const date = document.getElementById("target-date").value;
+  const time = document.getElementById("target-time").value;
+  if (!date || !time) {
+    errBox.textContent = "日付と時間を入力してください。";
+    errBox.style.display = "block";
+    return;
+  }
+
+  const btn = document.getElementById("send-btn");
   btn.disabled = true;
-  errorEl.style.display = "none";
-  statusEl.textContent = "全10通貨ペアのH1データを取得・解析中...";
+  btn.textContent = "GitHubへ送信中...";
 
   try {
-    const currencyTotals = { USD: 0, EUR: 0, GBP: 0, AUD: 0, JPY: 0 };
-    const pairRaw = {};
-
-    for (const item of TARGET_PAIRS) {
-      statusEl.textContent = `${item.base}/${item.quote} を取得・解析中...`;
-      const bars = await fetchYahooH1(item.ticker);
-      const res  = calcWaveAndFibH1(bars);
-      if (!res) throw new Error(`${item.pair} の波動計算に失敗しました`);
-
-      const waveRange = Math.abs(res.fib0 - res.fib100);
-      const retracementPct = res.isBull
-        ? ((res.fib0 - res.close) / waveRange) * 100.0
-        : ((res.close - res.fib0) / waveRange) * 100.0;
-
-      let absScore = 1;
-      if (retracementPct <= 23.6) absScore = 6;
-      else if (retracementPct <= 38.2) absScore = 5;
-      else if (retracementPct <= 50.0) absScore = 4;
-      else if (retracementPct <= 61.8) absScore = 3;
-      else if (retracementPct <= 76.4) absScore = 2;
-
-      const signedBaseScore = res.isBull ? absScore : -absScore;
-      currencyTotals[item.base]  += signedBaseScore;
-      currencyTotals[item.quote] -= signedBaseScore;
-
-      pairRaw[item.pair] = { bars, res, retracementPct, waveRange };
+    const ok = await dispatchWorkflow(SINGLE_WORKFLOW, { pair, date, time, result: selectedResult });
+    if (ok) {
+      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${pair}（${selectedResult} / ${date} ${time} JST）<br>約1分後にGmailへチャート画像が届きます。`;
+      okBox.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
-
-    // 5通貨 強弱ランキング描画
-    const sortedCcy = Object.entries(currencyTotals).sort((a, b) => b[1] - a[1]);
-    rankEl.innerHTML = sortedCcy.map(([ccy, score], idx) => {
-      const side = score > 0 ? "買い" : (score < 0 ? "売り" : "中立");
-      const signStr = score > 0 ? `+${score}` : `${score}`;
-      return `<div>${idx + 1}位：${ccy}（${signStr}点 / ${side}）</div>`;
-    }).join("");
-
-    // 全10ペア 判定カード描画
-    cardsEl.innerHTML = "";
-    const hitPairs = [];
-
-    for (const item of TARGET_PAIRS) {
-      const { bars, res, retracementPct, waveRange } = pairRaw[item.pair];
-      const isBull = res.isBull;
-      const bTotal = currencyTotals[item.base];
-      const qTotal = currencyTotals[item.quote];
-      const diff   = Math.abs(bTotal - qTotal);
-
-      const oppositeSign = (bTotal > 0 && qTotal < 0) || (bTotal < 0 && qTotal > 0);
-      const diffOk       = oppositeSign && (diff >= MIN_SCORE_DIFF);
-      const biasMatch    = ((bTotal > qTotal) === isBull);
-
-      const volaPct = (waveRange / Math.min(res.fib0, res.fib100)) * 100.0;
-      const volaOk  = (MIN_VOLA_PCT <= volaPct && volaPct <= MAX_VOLA_PCT);
-
-      const h4Info = evaluateH4Conditions(
-        bars, isBull, res.fib382, res.fib50, res.fib618, res.fib100, res.peakTime
-      );
-
-      // パターンC：点差8↑・50%確定・ボラ0.70〜2.50% でエントリー成立（200MA一致ならSランク、不一致ならAランク）
-      const isEntry = diffOk && biasMatch && volaOk && h4Info.candleConfirmed;
-      const isSRank = isEntry && h4Info.smaOk;
-
-      const chartPair = `${item.base}/${item.quote}`;
-      const dirLbl    = isBull ? "買い↑" : "売り↓";
-      const fmtScore  = (s) => (s > 0 ? `+${s}` : `${s}`);
-
-      let biasTxt, scoreTxt;
-      if (bTotal >= qTotal) {
-        biasTxt  = `（${item.base}＞${item.quote}）`;
-        scoreTxt = `差${diff}点（${item.base}${fmtScore(bTotal)}＞${item.quote}${fmtScore(qTotal)}）`;
-      } else {
-        biasTxt  = `（${item.quote}＞${item.base}）`;
-        scoreTxt = `差${diff}点（${item.quote}${fmtScore(qTotal)}＞${item.base}${fmtScore(bTotal)}）`;
-      }
-
-      const mSma   = h4Info.smaOk ? "〇" : "✕";
-      const mScore = (diffOk && biasMatch) ? "〇" : "✕";
-      const mFib   = h4Info.candleConfirmed ? "〇" : "✕";
-      const mVola  = volaOk ? "〇" : "✕";
-
-      let volaNote;
-      if (volaPct < MIN_VOLA_PCT) volaNote = "0.70%未満";
-      else if (volaPct > MAX_VOLA_PCT) volaNote = "2.50%超過";
-      else {
-        const ratioStr = volaPct <= 1.15 ? "TP1 50%/50%" : "TP1 70%/30%";
-        volaNote = `適正・${ratioStr}`;
-      }
-
-      let scoreNote;
-      if (!oppositeSign) scoreNote = `${scoreTxt}・同符号`;
-      else if (!biasMatch) scoreNote = `${scoreTxt}・親波逆行`;
-      else if (diff < MIN_SCORE_DIFF) scoreNote = `${scoreTxt}・${MIN_SCORE_DIFF}点未満`;
-      else scoreNote = scoreTxt;
-
-      const d = item.digits;
-      let cardClass = "card";
-      let judgeHtml = `<div class="card-line">✕・判定</div>`;
-
-      if (isEntry) {
-        const entryP = res.fib50;
-        const slP    = res.fib100;
-        const tp1P   = res.fib0;
-        const tp2P   = res.fib0 - (res.fib0 - res.fib100) * (-0.236);
-
-        if (isSRank) {
-          cardClass = "card s-rank";
-          hitPairs.push(`S:${chartPair} ${dirLbl}`);
-          judgeHtml = `
-            <div class="judge-s">★Sランク判定（200MA一致・高勝率枠）</div>
-            <div class="entry-detail">・Entry(50%)：${entryP.toFixed(d)} / SL(100%)：${slP.toFixed(d)}</div>
-            <div class="entry-detail">・TP1(0%)：${tp1P.toFixed(d)} / TP2(-23.6%)：${tp2P.toFixed(d)}</div>
-          `;
-        } else {
-          cardClass = "card a-rank";
-          hitPairs.push(`A:${chartPair} ${dirLbl}`);
-          judgeHtml = `
-            <div class="judge-a">〇Aランク判定（標準・利益最大化枠）</div>
-            <div class="entry-detail">・Entry(50%)：${entryP.toFixed(d)} / SL(100%)：${slP.toFixed(d)}</div>
-            <div class="entry-detail">・TP1(0%)：${tp1P.toFixed(d)} / TP2(-23.6%)：${tp2P.toFixed(d)}</div>
-          `;
-        }
-      }
-
-      const cardDiv = document.createElement("div");
-      cardDiv.className = cardClass;
-      cardDiv.innerHTML = `
-        <div class="card-title">${chartPair} ${dirLbl} ${biasTxt}</div>
-        <div class="card-line">${mSma}・200MA：${h4Info.smaReason}</div>
-        <div class="card-line">${mScore}・点差：${scoreNote}</div>
-        <div class="card-line">${mFib}・50%：${retracementPct.toFixed(1)}%（${h4Info.candleReason}）</div>
-        <div class="card-line">${mVola}・ボラ：${volaPct.toFixed(2)}%（${volaNote}）</div>
-        ${judgeHtml}
-        <div class="chart-wrap"><canvas></canvas></div>
-      `;
-      cardsEl.appendChild(cardDiv);
-
-      const canvas = cardDiv.querySelector("canvas");
-      drawChartCanvas(canvas, item.pair, h4Info.dfH4, res, h4Info, d);
-    }
-
-    const nowJst = new Date().toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" });
-    const statusHead = hitPairs.length > 0 ? `【チャンス：${hitPairs.join(", ")}】` : "【監視：見送り】";
-    statusEl.textContent = `${statusHead} 最終更新：${nowJst} JST`;
-  } catch (err) {
-    errorEl.textContent = `エラー: ${err.message}`;
-    errorEl.style.display = "block";
-    statusEl.textContent = "取得エラーが発生しました。「最新データ取得」で再試行してください。";
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
   } finally {
     btn.disabled = false;
+    btn.textContent = "チャート生成してGmailへ送信";
   }
 }
 
-window.addEventListener("DOMContentLoaded", runAnalysis);
+async function triggerScan() {
+  const okBox = document.getElementById("ok-box");
+  const errBox = document.getElementById("err-box");
+  okBox.style.display = "none";
+  errBox.style.display = "none";
+
+  const scanPair  = document.getElementById("scan-pair").value;
+  const startDate = document.getElementById("scan-start").value;
+  const endDate   = document.getElementById("scan-end").value;
+  if (!startDate || !endDate) {
+    errBox.textContent = "開始日と終了日を入力してください。";
+    errBox.style.display = "block";
+    return;
+  }
+  if (startDate > endDate) {
+    errBox.textContent = "開始日は終了日以前の日付にしてください。";
+    errBox.style.display = "block";
+    return;
+  }
+
+  const btn = document.getElementById("scan-btn");
+  btn.disabled = true;
+  btn.textContent = "過去スキャン送信中...";
+
+  try {
+    const ok = await dispatchWorkflow(SCAN_WORKFLOW, {
+      scan_pair: scanPair,
+      start_date: startDate,
+      end_date: endDate
+    });
+    if (ok) {
+      okBox.innerHTML = `<b>✅ 過去エントリー検索を開始しました！</b><br>期間：${startDate} 〜 ${endDate}（対象：${scanPair}）<br>約1〜2分後に該当エントリー一覧がGmailへ届きます。`;
+      okBox.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "過去のエントリータイミングを検索";
+  }
+}
 </script>
 </body>
 </html>
