@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>FX 過去検証チャート（単発メール送信）</title>
+<title>FX 過去検証チャート（メール送信）</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -26,6 +26,10 @@
     background: #0f172a; color: #f8fafc;
     border: 1px solid #475569; border-radius: 8px; font-size: 15px;
   }
+  select:disabled {
+    opacity: 0.45;
+    color: #94a3b8;
+  }
   .toggle-group {
     display: flex; gap: 6px; height: 42px;
   }
@@ -34,6 +38,9 @@
     background: #0f172a; color: #94a3b8;
     border: 1px solid #475569; border-radius: 8px;
     font-weight: bold; font-size: 12px; white-space: nowrap; cursor: pointer;
+  }
+  .toggle-btn.active-mode {
+    background: #059669; color: #ffffff; border-color: #34d399;
   }
   .toggle-btn.active-tf {
     background: #0284c7; color: #ffffff; border-color: #38bdf8;
@@ -86,9 +93,19 @@
 <div id="ok-box" class="msg-ok"></div>
 <div id="err-box" class="msg-err"></div>
 
-<!-- 単発チャート送信 -->
+<!-- チャート送信 -->
 <div class="card">
-  <div class="title">📊 過去検証チャート（単発メール送信）</div>
+  <div class="title">📊 過去検証チャート（Gmail送信）</div>
+
+  <div class="row">
+    <div class="col">
+      <label>出力モード</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-mode-single" class="toggle-btn active-mode" onclick="selectMode('single')">通貨ペア（単発）</button>
+        <button type="button" id="btn-mode-all10" class="toggle-btn" onclick="selectMode('all10')">通貨ペア（10ペア分）</button>
+      </div>
+    </div>
+  </div>
 
   <div class="row">
     <div class="col">
@@ -103,7 +120,7 @@
 
   <div class="row">
     <div class="col" style="flex: 0.9;">
-      <label>通貨ペア（10ペア）</label>
+      <label id="pair-label">通貨ペア（単発時）</label>
       <select id="pair">
         <option value="USDJPY">USD/JPY</option>
         <option value="EURGBP">EUR/GBP</option>
@@ -143,6 +160,7 @@
 <script>
 const GH_OWNER = "nyanpey77-glitch";
 const SINGLE_WORKFLOW = "single_chart.yml";
+let selectedMode = "single";
 let selectedResult = "エントリー";
 let selectedTimeframe = "4h";
 
@@ -174,6 +192,22 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("target-date").value = todayStr;
   document.getElementById("target-time").value = `${hh}:00`;
 });
+
+function selectMode(mode) {
+  selectedMode = mode;
+  document.getElementById("btn-mode-single").className = mode === "single" ? "toggle-btn active-mode" : "toggle-btn";
+  document.getElementById("btn-mode-all10").className  = mode === "all10"  ? "toggle-btn active-mode" : "toggle-btn";
+
+  const pairSelect = document.getElementById("pair");
+  const pairLabel  = document.getElementById("pair-label");
+  if (mode === "all10") {
+    pairSelect.disabled = true;
+    pairLabel.textContent = "通貨ペア（全10ペア一括）";
+  } else {
+    pairSelect.disabled = false;
+    pairLabel.textContent = "通貨ペア（単発時）";
+  }
+}
 
 function selectTimeframe(tf) {
   selectedTimeframe = tf;
@@ -268,6 +302,7 @@ async function triggerChart() {
 
   try {
     const ok = await dispatchWorkflow(SINGLE_WORKFLOW, {
+      mode: selectedMode,
       pair,
       date,
       time,
@@ -276,7 +311,8 @@ async function triggerChart() {
     });
     if (ok) {
       const tfName = TF_LABELS[selectedTimeframe];
-      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${pair}（${tfName} / ${selectedResult} / ${date} ${time} JST）<br>約1分後にGmailへチャート画像が届きます。`;
+      const targetLabel = selectedMode === "all10" ? "全10ペア分＋強弱ランキング" : pair;
+      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${targetLabel}（${tfName} / ${selectedResult} / ${date} ${time} JST）<br>約1分後にGmailへチャート画像が届きます。`;
       okBox.style.display = "block";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
