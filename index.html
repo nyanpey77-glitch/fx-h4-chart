@@ -1,817 +1,294 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>FX過去検証チャート</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f172a">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Meiryo", "Segoe UI", sans-serif; }
-    body { background-color: #f1f5f9; color: #0f172a; padding: 12px; padding-bottom: 48px; max-width: 680px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 12px; }
-    header h1 { font-size: 1.1rem; color: #0f172a; font-weight: 800; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>FX 過去検証チャート（単発メール送信）</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+    background: #0f172a; color: #f8fafc;
+  }
+  .card {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 12px; padding: 14px; margin-bottom: 12px;
+  }
+  .title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #f8fafc; }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-end; }
+  .col { flex: 1; min-width: 0; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+  select, input {
+    width: 100%; height: 42px; padding: 0 10px;
+    background: #0f172a; color: #f8fafc;
+    border: 1px solid #475569; border-radius: 8px; font-size: 15px;
+  }
+  .toggle-group {
+    display: flex; gap: 6px; height: 42px;
+  }
+  .toggle-btn {
+    flex: 1; height: 42px; padding: 0 4px;
+    background: #0f172a; color: #94a3b8;
+    border: 1px solid #475569; border-radius: 8px;
+    font-weight: bold; font-size: 12px; white-space: nowrap; cursor: pointer;
+  }
+  .toggle-btn.active-tf {
+    background: #0284c7; color: #ffffff; border-color: #38bdf8;
+  }
+  .toggle-btn.active-entry {
+    background: #2563eb; color: #ffffff; border-color: #3b82f6;
+  }
+  .toggle-btn.active-exit {
+    background: #d97706; color: #ffffff; border-color: #f59e0b;
+  }
+  button.main-btn {
+    width: 100%; height: 48px;
+    background: #2563eb; color: #fff; font-weight: bold; font-size: 16px;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  button.main-btn:active { background: #1d4ed8; }
+  button.main-btn:disabled { background: #475569; }
 
-    .panel {
-      background: #ffffff; border-radius: 14px; padding: 14px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); margin-bottom: 14px;
-    }
-
-    .seg-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
-    .seg-group-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
-    .seg-btn {
-      border: none; background: transparent; color: #475569; padding: 9px 6px;
-      font-size: 0.85rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.15s;
-    }
-    .seg-btn.active { background: #ffffff; color: #0284c7; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
-
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 0.75rem; font-weight: bold; color: #475569; }
-    select, input[type="date"], input[type="time"], input[type="text"] {
-      width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;
-      font-size: 0.9rem; background: #f8fafc; color: #0f172a; font-weight: bold;
-    }
-
-    .btn-run {
-      width: 100%; background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff;
-      border: none; border-radius: 12px; padding: 14px; font-size: 1rem; font-weight: bold;
-      cursor: pointer; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25); margin-top: 4px;
-    }
-    .btn-run:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .status {
-      text-align: center; font-size: 0.82rem; color: #475569; margin: 10px 0; min-height: 1.2em; font-weight: bold;
-    }
-
-    .rank-box {
-      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; margin-bottom: 14px;
-    }
-    .rank-title {
-      font-weight: bold; font-size: 13px; color: #0f172a; padding-bottom: 4px;
-      border-bottom: 2px solid #94a3b8; margin-bottom: 8px;
-    }
-    .rank-item { font-size: 12px; color: #1e293b; line-height: 1.65; }
-
-    .result-card {
-      border-radius: 10px; padding: 12px; margin-bottom: 14px;
-      font-size: 12px; line-height: 1.55; background: #ffffff;
-    }
-    .result-card.entry { border: 3px solid #2D9654; background: #f0fdf4; }
-    .result-card.skip  { border: 2px solid #cbd5e1; background: #f8fafc; }
-
-    .card-tag { font-weight: bold; color: #0284c7; margin-bottom: 2px; }
-    .card-head { font-weight: bold; color: #0f172a; margin-bottom: 4px; }
-    .card-price { font-weight: bold; color: #0f172a; margin-top: 4px; }
-    .card-price2 { font-weight: bold; color: #0f172a; }
-    .chart-wrap {
-      margin-top: 8px; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #ffffff;
-    }
-    .chart-wrap img { width: 100%; height: auto; display: block; }
-
-    .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .btn-sub {
-      border: none; border-radius: 8px; padding: 10px 8px; font-size: 12px; font-weight: bold;
-      color: #ffffff; cursor: pointer; text-align: center;
-    }
-    .btn-cal { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
-    .btn-save { background: #16a34a; }
-  </style>
+  button.sub-btn {
+    width: 100%; background: #334155; color: #fff; font-weight: bold;
+    height: 36px; font-size: 13px; margin-top: 8px;
+    border: none; border-radius: 8px; cursor: pointer;
+  }
+  .msg-ok {
+    color: #bbf7d0; background: #14532d; border: 1px solid #22c55e;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
+  }
+  .msg-err {
+    color: #fecaca; background: #450a0a; border: 1px solid #ef4444;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
+  }
+  details summary { font-size: 13px; color: #94a3b8; cursor: pointer; }
+</style>
 </head>
 <body>
 
-  <header>
-    <h1>📊 FX過去検証チャート</h1>
-  </header>
-
-  <div class="panel">
-    <!-- 単発 / 10ペア分 切替 -->
-    <div class="seg-group" id="modeGroup">
-      <button type="button" class="seg-btn active" data-val="single">単発（1ペア）</button>
-      <button type="button" class="seg-btn" data-val="all10">10ペア分＋強弱</button>
+<div class="card">
+  <details id="gh-details">
+    <summary>⚙️ GitHub 連携設定（初回のみ）</summary>
+    <div style="margin-top:10px;">
+      <label>既存FXリポジトリ名（例：fx-auto）</label>
+      <input type="text" id="gh-repo" placeholder="リポジトリ名のみ入力" style="margin-bottom:8px;">
+      <label>GitHub Personal Access Token（Actions権限）</label>
+      <input type="password" id="gh-token" placeholder="github_pat_... または ghp_...">
+      <button class="sub-btn" onclick="saveSettings()">設定を端末に保存</button>
     </div>
+  </details>
+</div>
 
-    <!-- 時間足選択 -->
-    <div class="seg-group-3" id="tfGroup">
-      <button type="button" class="seg-btn active" data-val="15m">15m → H1</button>
-      <button type="button" class="seg-btn" data-val="1h">H1 (1時間)</button>
-      <button type="button" class="seg-btn" data-val="4h">H4 (4時間)</button>
-    </div>
+<div id="ok-box" class="msg-ok"></div>
+<div id="err-box" class="msg-err"></div>
 
-    <div class="form-row">
-      <div class="field" id="pairField">
-        <label>通貨ペア（単発時）</label>
-        <select id="pairSelect">
-          <option value="USDJPY">USD/JPY</option>
-          <option value="EURGBP">EUR/GBP</option>
-          <option value="EURJPY" selected>EUR/JPY</option>
-          <option value="EURUSD">EUR/USD</option>
-          <option value="GBPJPY">GBP/JPY</option>
-          <option value="GBPUSD">GBP/USD</option>
-          <option value="AUDJPY">AUD/JPY</option>
-          <option value="AUDUSD">AUD/USD</option>
-          <option value="EURAUD">EUR/AUD</option>
-          <option value="GBPAUD">GBP/AUD</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>ラベル表示</label>
-        <input type="text" id="labelInput" value="エントリー" placeholder="エントリー / 検証">
+<!-- 単発チャート送信 -->
+<div class="card">
+  <div class="title">📊 過去検証チャート（単発メール送信）</div>
+
+  <div class="row">
+    <div class="col">
+      <label>時間足</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-tf-15m" class="toggle-btn" onclick="selectTimeframe('15m')">15分足</button>
+        <button type="button" id="btn-tf-1h" class="toggle-btn" onclick="selectTimeframe('1h')">1時間足</button>
+        <button type="button" id="btn-tf-4h" class="toggle-btn active-tf" onclick="selectTimeframe('4h')">4時間足</button>
       </div>
     </div>
-
-    <div class="form-row">
-      <div class="field">
-        <label>検証日（空欄＝今日）</label>
-        <input type="date" id="dateInput">
-      </div>
-      <div class="field">
-        <label>検証時刻 JST（空欄＝現在）</label>
-        <input type="time" id="timeInput">
-      </div>
-    </div>
-
-    <button type="button" class="btn-run" id="runBtn">🔍 チャート解析を実行</button>
   </div>
 
-  <div class="status" id="statusText">条件を選んで「チャート解析を実行」を押してください</div>
-  <div id="resultContainer"></div>
+  <div class="row">
+    <div class="col" style="flex: 0.9;">
+      <label>通貨ペア（10ペア）</label>
+      <select id="pair">
+        <option value="USDJPY">USD/JPY</option>
+        <option value="EURGBP">EUR/GBP</option>
+        <option value="EURJPY">EUR/JPY</option>
+        <option value="EURUSD">EUR/USD</option>
+        <option value="GBPJPY">GBP/JPY</option>
+        <option value="GBPUSD">GBP/USD</option>
+        <option value="AUDJPY">AUD/JPY</option>
+        <option value="AUDUSD">AUD/USD</option>
+        <option value="EURAUD">EUR/AUD</option>
+        <option value="GBPAUD">GBP/AUD</option>
+      </select>
+    </div>
+    <div class="col" style="flex: 1.1;">
+      <label>タイミング</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-entry" class="toggle-btn active-entry" onclick="selectResult('エントリー')">エントリー</button>
+        <button type="button" id="btn-exit" class="toggle-btn" onclick="selectResult('利確/損切')">利確/損切</button>
+      </div>
+    </div>
+  </div>
 
-  <script>
-    const CALENDAR_APP_URL = 'https://nyanpey77-glitch.github.io/fx-calendar/?auto_paste=1';
+  <div class="row">
+    <div class="col">
+      <label>日付（JST）</label>
+      <input type="date" id="target-date">
+    </div>
+    <div class="col">
+      <label>時間（JST）</label>
+      <input type="time" id="target-time" step="3600">
+    </div>
+  </div>
 
-    const TARGET_PAIRS = [
-      { pair: 'USDJPY', base: 'USD', quote: 'JPY', ticker: 'JPY=X' },
-      { pair: 'EURGBP', base: 'EUR', quote: 'GBP', ticker: 'EURGBP=X' },
-      { pair: 'EURJPY', base: 'EUR', quote: 'JPY', ticker: 'EURJPY=X' },
-      { pair: 'EURUSD', base: 'EUR', quote: 'USD', ticker: 'EURUSD=X' },
-      { pair: 'GBPJPY', base: 'GBP', quote: 'JPY', ticker: 'GBPJPY=X' },
-      { pair: 'GBPUSD', base: 'GBP', quote: 'USD', ticker: 'GBPUSD=X' },
-      { pair: 'AUDJPY', base: 'AUD', quote: 'JPY', ticker: 'AUDJPY=X' },
-      { pair: 'AUDUSD', base: 'AUD', quote: 'USD', ticker: 'AUDUSD=X' },
-      { pair: 'EURAUD', base: 'EUR', quote: 'AUD', ticker: 'EURAUD=X' },
-      { pair: 'GBPAUD', base: 'GBP', quote: 'AUD', ticker: 'GBPAUD=X' }
-    ];
+  <button class="main-btn" id="send-btn" onclick="triggerChart()">チャート生成してGmailへ送信</button>
+</div>
 
-    let currentMode = 'single';
-    let currentTf = '15m';
+<script>
+const GH_OWNER = "nyanpey77-glitch";
+const SINGLE_WORKFLOW = "single_chart.yml";
+let selectedResult = "エントリー";
+let selectedTimeframe = "4h";
 
-    document.querySelectorAll('#modeGroup .seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#modeGroup .seg-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentMode = btn.dataset.val;
-        document.getElementById('pairSelect').disabled = (currentMode === 'all10');
-        document.getElementById('pairField').style.opacity = (currentMode === 'all10') ? '0.45' : '1';
-      });
+const TF_LABELS = {
+  "15m": "15分足",
+  "1h":  "1時間足",
+  "4h":  "4時間足"
+};
+
+function fmtDate(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const savedRepo = localStorage.getItem("gh_fx_repo") || "";
+  const savedToken = localStorage.getItem("gh_fx_token") || "";
+  document.getElementById("gh-repo").value = savedRepo;
+  document.getElementById("gh-token").value = savedToken;
+  if (!savedRepo || !savedToken) {
+    document.getElementById("gh-details").open = true;
+  }
+
+  const now = new Date();
+  const todayStr = fmtDate(now);
+  const hh = String(now.getHours()).padStart(2, "0");
+  document.getElementById("target-date").value = todayStr;
+  document.getElementById("target-time").value = `${hh}:00`;
+});
+
+function selectTimeframe(tf) {
+  selectedTimeframe = tf;
+  document.getElementById("btn-tf-15m").className = tf === "15m" ? "toggle-btn active-tf" : "toggle-btn";
+  document.getElementById("btn-tf-1h").className  = tf === "1h"  ? "toggle-btn active-tf" : "toggle-btn";
+  document.getElementById("btn-tf-4h").className  = tf === "4h"  ? "toggle-btn active-tf" : "toggle-btn";
+
+  const timeInput = document.getElementById("target-time");
+  if (tf === "15m") {
+    timeInput.step = "900";
+  } else {
+    timeInput.step = "3600";
+    if (timeInput.value) {
+      const hh = timeInput.value.split(":")[0];
+      timeInput.value = `${hh}:00`;
+    }
+  }
+}
+
+function selectResult(val) {
+  selectedResult = val;
+  const btnEntry = document.getElementById("btn-entry");
+  const btnExit = document.getElementById("btn-exit");
+  if (val === "エントリー") {
+    btnEntry.className = "toggle-btn active-entry";
+    btnExit.className = "toggle-btn";
+  } else {
+    btnEntry.className = "toggle-btn";
+    btnExit.className = "toggle-btn active-exit";
+  }
+}
+
+function saveSettings() {
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  localStorage.setItem("gh_fx_repo", repo);
+  localStorage.setItem("gh_fx_token", token);
+  alert("GitHub連携設定を端末に保存しました");
+  document.getElementById("gh-details").open = false;
+}
+
+function checkAuth() {
+  const errBox = document.getElementById("err-box");
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  if (!repo || !token) {
+    errBox.textContent = "先に上の「⚙️ GitHub 連携設定」でリポジトリ名とトークンを保存してください。";
+    errBox.style.display = "block";
+    document.getElementById("gh-details").open = true;
+    return null;
+  }
+  return { repo, token };
+}
+
+async function dispatchWorkflow(workflowFile, inputs) {
+  const auth = checkAuth();
+  if (!auth) return false;
+  const url = `https://api.github.com/repos/${GH_OWNER}/${auth.repo}/actions/workflows/${workflowFile}/dispatches`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${auth.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ ref: "main", inputs })
+  });
+  if (res.status === 204) return true;
+  const errData = await res.json().catch(() => ({}));
+  throw new Error(`送信エラー (${res.status}): ${errData.message || "リポジトリ名・ワークフロー名・トークン権限を確認してください"}`);
+}
+
+async function triggerChart() {
+  const okBox = document.getElementById("ok-box");
+  const errBox = document.getElementById("err-box");
+  okBox.style.display = "none";
+  errBox.style.display = "none";
+
+  const pair = document.getElementById("pair").value;
+  const date = document.getElementById("target-date").value;
+  const time = document.getElementById("target-time").value;
+  if (!date || !time) {
+    errBox.textContent = "日付と時間を入力してください。";
+    errBox.style.display = "block";
+    return;
+  }
+
+  const btn = document.getElementById("send-btn");
+  btn.disabled = true;
+  btn.textContent = "GitHubへ送信中...";
+
+  try {
+    const ok = await dispatchWorkflow(SINGLE_WORKFLOW, {
+      pair,
+      date,
+      time,
+      result: selectedResult,
+      timeframe: selectedTimeframe
     });
-
-    document.querySelectorAll('#tfGroup .seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#tfGroup .seg-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentTf = btn.dataset.val;
-      });
-    });
-
-    function getTfConfig(tf) {
-      if (tf === '15m') {
-        return {
-          targetBar: 500, minDiff: 8, minVola: 0.40, maxVola: 1.50, splitThr: 0.85,
-          baseInterval: '15m', confirmSec: 3600, titleLabel: '15分足(15m→H1)', chartTag: '15m->H1', rangeStr: '25d'
-        };
-      } else if (tf === '1h') {
-        return {
-          targetBar: 300, minDiff: 8, minVola: 0.70, maxVola: 2.50, splitThr: 1.15,
-          baseInterval: '1h', confirmSec: 3600, titleLabel: '1時間足(H1)', chartTag: 'H1', rangeStr: '65d'
-        };
-      } else {
-        return {
-          targetBar: 300, minDiff: 8, minVola: 0.70, maxVola: 2.50, splitThr: 1.15,
-          baseInterval: '1h', confirmSec: 14400, titleLabel: '4時間足(H4)', chartTag: 'H4', rangeStr: '65d'
-        };
-      }
+    if (ok) {
+      const tfName = TF_LABELS[selectedTimeframe];
+      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${pair}（${tfName} / ${selectedResult} / ${date} ${time} JST）<br>約1分後にGmailへチャート画像が届きます。`;
+      okBox.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
-
-    function getTargetJstInfo() {
-      const dateVal = document.getElementById('dateInput').value.trim();
-      const timeVal = document.getElementById('timeInput').value.trim();
-      const now = new Date();
-      const jstNowMs = now.getTime() + (now.getTimezoneOffset() * 60000) + (9 * 3600000);
-      const jstNow = new Date(jstNowMs);
-
-      const pad2 = n => String(n).padStart(2, '0');
-      const todayStr = `${jstNow.getUTCFullYear()}-${pad2(jstNow.getUTCMonth() + 1)}-${pad2(jstNow.getUTCDate())}`;
-      const nowTimeStr = `${pad2(jstNow.getUTCHours())}:${pad2(jstNow.getUTCMinutes())}`;
-
-      if (!dateVal && !timeVal) {
-        return {
-          hasCustom: false,
-          targetUtcSec: Math.floor(now.getTime() / 1000),
-          label: `${todayStr} ${nowTimeStr} JST`
-        };
-      }
-
-      const dStr = dateVal || todayStr;
-      const tStr = timeVal || '21:00';
-      const [yy, mm, dd] = dStr.split('-').map(Number);
-      const [hh, min] = tStr.split(':').map(Number);
-
-      const utcMs = Date.UTC(yy, mm - 1, dd, hh - 9, min, 0);
-      return {
-        hasCustom: true,
-        targetUtcSec: Math.floor(utcMs / 1000),
-        label: `${dStr} ${pad2(hh)}:${pad2(min)} JST`
-      };
-    }
-
-    async function fetchYahooCandles(ticker, interval, rangeStr) {
-      const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=${interval}&range=${rangeStr}`;
-      const proxies = [
-        url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-        url => `https://corsproxy.io/?${encodeURIComponent(url)}`
-      ];
-
-      let lastErr = null;
-      for (const makeProxy of proxies) {
-        try {
-          const res = await fetch(makeProxy(yfUrl), { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const json = await res.json();
-          const result = json.chart && json.chart.result && json.chart.result[0];
-          if (!result || !result.timestamp) throw new Error('データ形式エラー');
-
-          const ts = result.timestamp;
-          const q = result.indicators.quote[0];
-          const bars = [];
-          for (let i = 0; i < ts.length; i++) {
-            const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i];
-            if (o != null && h != null && l != null && c != null) {
-              bars.push({ time: ts[i], open: o, high: h, low: l, close: c });
-            }
-          }
-          return bars;
-        } catch (e) {
-          lastErr = e;
-        }
-      }
-      throw new Error(`データ取得失敗 (${ticker}): ${lastErr ? lastErr.message : '通信エラー'}`);
-    }
-
-    function calcWaveAndFib(bars, targetBar) {
-      const n = bars.length;
-      if (n <= targetBar + 1) return null;
-
-      const lastClosedClose = bars[n - 2].close;
-      const idxA = n - 1 - targetBar;
-      const highA = bars[idxA].high;
-      const lowA  = bars[idxA].low;
-
-      let isBull = false;
-      let originPrice = highA, originIdx = idxA;
-      let wave1Price = lowA,   wave1Idx = idxA;
-      let wave2Price = 0,      wave2Idx = 0;
-      let wave3Price = 0,      wave3Idx = 0;
-      let phase = 0;
-
-      for (let i = idxA + 1; i < n - 1; i++) {
-        const { open: op, close: cl, high: hi, low: lo } = bars[i];
-        const bodyTop = op > cl ? op : cl;
-        const bodyBot = op < cl ? op : cl;
-
-        if (isBull) {
-          const rangeW1 = wave1Price - originPrice;
-          const fib382W1 = wave1Price - rangeW1 * 0.382;
-
-          if (phase === 0) {
-            if (bodyTop > wave1Price) {
-              wave1Price = hi; wave1Idx = i;
-            } else if (rangeW1 > 0 && bodyBot <= fib382W1) {
-              phase = 1; wave2Price = lo; wave2Idx = i;
-            }
-          } else if (phase === 1) {
-            if (bodyBot < wave2Price && bodyBot >= originPrice) {
-              wave2Price = lo; wave2Idx = i;
-            }
-            if (bodyBot < originPrice) {
-              originPrice = wave1Price; originIdx = wave1Idx;
-              if (bodyTop < originPrice) {
-                isBull = false; wave1Price = lo; wave1Idx = i;
-              } else {
-                wave1Price = hi; wave1Idx = i;
-              }
-              wave2Price = wave3Price = 0; phase = 0;
-              continue;
-            }
-            if (bodyTop > wave1Price) {
-              wave3Price = hi; wave3Idx = i; phase = 2;
-            }
-          } else if (phase === 2) {
-            if (bodyTop > wave3Price) {
-              wave3Price = hi; wave3Idx = i;
-            }
-            const rangeW23 = wave3Price - wave2Price;
-            const fib382W23 = wave3Price - rangeW23 * 0.382;
-            if (rangeW23 > 0 && bodyBot <= fib382W23) {
-              originPrice = wave2Price; originIdx = wave2Idx;
-              wave1Price = wave3Price; wave1Idx = wave3Idx;
-              wave2Price = wave3Price = 0; phase = 0;
-            }
-          }
-        } else {
-          const rangeW1 = originPrice - wave1Price;
-          const fib382W1 = wave1Price + rangeW1 * 0.382;
-
-          if (phase === 0) {
-            if (bodyBot < wave1Price) {
-              wave1Price = lo; wave1Idx = i;
-            } else if (rangeW1 > 0 && bodyTop >= fib382W1) {
-              phase = 1; wave2Price = hi; wave2Idx = i;
-            }
-          } else if (phase === 1) {
-            if (bodyTop > wave2Price && bodyTop <= originPrice) {
-              wave2Price = hi; wave2Idx = i;
-            }
-            if (bodyTop > originPrice) {
-              originPrice = wave1Price; originIdx = wave1Idx;
-              if (bodyBot > originPrice) {
-                isBull = true; wave1Price = hi; wave1Idx = i;
-              } else {
-                wave1Price = lo; wave1Idx = i;
-              }
-              wave2Price = wave3Price = 0; phase = 0;
-              continue;
-            }
-            if (bodyBot < wave1Price) {
-              wave3Price = lo; wave3Idx = i; phase = 2;
-            }
-          } else if (phase === 2) {
-            if (bodyBot < wave3Price) {
-              wave3Price = lo; wave3Idx = i;
-            }
-            const rangeW23 = wave2Price - wave3Price;
-            const fib382W23 = wave3Price + rangeW23 * 0.382;
-            if (rangeW23 > 0 && bodyTop >= fib382W23) {
-              originPrice = wave2Price; originIdx = wave2Idx;
-              wave1Price = wave3Price; wave1Idx = wave3Idx;
-              wave2Price = wave3Price = 0; phase = 0;
-            }
-          }
-        }
-      }
-
-      const baseOrigin = (phase === 2) ? wave2Price : originPrice;
-      const basePeak   = (phase === 2) ? wave3Price : wave1Price;
-      const peakIdx    = (phase === 2) ? wave3Idx   : wave1Idx;
-
-      const waveRange = Math.abs(basePeak - baseOrigin);
-      if (waveRange <= 0) return null;
-
-      let fib0, fib236, fib382, fib50, fib618, fib764, fib100;
-      if (isBull) {
-        fib0   = basePeak;
-        fib236 = basePeak - waveRange * 0.236;
-        fib382 = basePeak - waveRange * 0.382;
-        fib50  = basePeak - waveRange * 0.500;
-        fib618 = basePeak - waveRange * 0.618;
-        fib764 = basePeak - waveRange * 0.764;
-        fib100 = baseOrigin;
-      } else {
-        fib0   = basePeak;
-        fib236 = basePeak + waveRange * 0.236;
-        fib382 = basePeak + waveRange * 0.382;
-        fib50  = basePeak + waveRange * 0.500;
-        fib618 = basePeak + waveRange * 0.618;
-        fib764 = basePeak + waveRange * 0.764;
-        fib100 = baseOrigin;
-      }
-
-      return {
-        isBull, fib0, fib236, fib382, fib50, fib618, fib764, fib100,
-        close: lastClosedClose,
-        peakTime: bars[peakIdx].time
-      };
-    }
-
-    function evaluateConfirmConditions(bars, cfg, res) {
-      let confBars = [];
-      if (cfg.baseInterval === '1h' && cfg.confirmSec === 3600) {
-        confBars = bars.map(b => ({ ...b }));
-      } else {
-        const map = new Map();
-        for (const b of bars) {
-          const bucket = Math.floor(b.time / cfg.confirmSec) * cfg.confirmSec;
-          if (!map.has(bucket)) {
-            map.set(bucket, { time: bucket, open: b.open, high: b.high, low: b.low, close: b.close });
-          } else {
-            const cur = map.get(bucket);
-            if (b.high > cur.high) cur.high = b.high;
-            if (b.low < cur.low) cur.low = b.low;
-            cur.close = b.close;
-          }
-        }
-        confBars = Array.from(map.values()).sort((a, b) => a.time - b.time);
-      }
-
-      for (let i = 0; i < confBars.length; i++) {
-        if (i >= 199) {
-          let sum = 0;
-          for (let j = i - 199; j <= i; j++) sum += confBars[j].close;
-          confBars[i].sma200 = sum / 200;
-        } else {
-          confBars[i].sma200 = null;
-        }
-      }
-
-      const closedConf = confBars.slice(0, -1);
-      if (closedConf.length < 2) {
-        return { dfChart: closedConf, candleConfirmed: false, candleReason: `${cfg.chartTag}データ不足`, chartClose: 0, chartSma200: 0 };
-      }
-
-      const bar1 = closedConf[closedConf.length - 1];
-      const bar2 = closedConf[closedConf.length - 2];
-      const sma1 = bar1.sma200 || 0;
-
-      const peakConfStart = Math.floor(res.peakTime / cfg.confirmSec) * cfg.confirmSec;
-      let wave2Bars = closedConf.filter(b => b.time >= peakConfStart);
-      if (wave2Bars.length === 0) wave2Bars = closedConf.slice(-2);
-
-      const touched50 = wave2Bars.some(b => b.low <= res.fib50 && b.high >= res.fib50);
-
-      const zoneHigh = Math.max(res.fib382, res.fib618);
-      const zoneLow  = Math.min(res.fib382, res.fib618);
-      const inZone1  = (bar1.close >= zoneLow && bar1.close <= zoneHigh);
-      const inZone2  = (bar2.close >= zoneLow && bar2.close <= zoneHigh);
-
-      let heldWithinSl, confirmedTurn;
-      if (res.isBull) {
-        heldWithinSl  = (bar1.close > res.fib100) && (bar2.close > res.fib100);
-        confirmedTurn = inZone1 && inZone2 && (bar1.close > bar1.open) && (bar2.close > bar2.open);
-      } else {
-        heldWithinSl  = (bar1.close < res.fib100) && (bar2.close < res.fib100);
-        confirmedTurn = inZone1 && inZone2 && (bar1.close < bar1.open) && (bar2.close < bar2.open);
-      }
-
-      const candleConfirmed = touched50 && heldWithinSl && confirmedTurn;
-      let candleReason = '';
-      if (!touched50) candleReason = '2波50%未接触';
-      else if (!heldWithinSl) candleReason = 'SL(100%)割れ';
-      else if (!(inZone1 && inZone2)) candleReason = 'ゾーン(38.2〜61.8%)外';
-      else if (!confirmedTurn) candleReason = `${res.isBull ? '陽線' : '陰線'}2本未確定`;
-      else candleReason = '2波50%接触・2本確定';
-
-      return {
-        dfChart: closedConf,
-        candleConfirmed,
-        candleReason,
-        chartClose: bar1.close,
-        chartSma200: sma1
-      };
-    }
-
-    function renderChartDataUrl(pair, closedChart, res, confInfo, digits, chartTag) {
-      const dfPlot = closedChart.slice(-80);
-      const n = dfPlot.length;
-
-      const W = 988, H = 468;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, W, H);
-
-      const labels = [
-        [`Fib 0% : ${res.fib0.toFixed(digits)}`,         '#2563eb'],
-        [`Fib 23.6% : ${res.fib236.toFixed(digits)}`,     '#15803d'],
-        [`Fib 38.2% : ${res.fib382.toFixed(digits)}`,     '#15803d'],
-        [`Fib 50% : ${res.fib50.toFixed(digits)}`,        '#ea580c'],
-        [`Fib 61.8% : ${res.fib618.toFixed(digits)}`,     '#15803d'],
-        [`Fib 76.4% : ${res.fib764.toFixed(digits)}`,     '#15803d'],
-        [`Fib 100% : ${res.fib100.toFixed(digits)}`,      '#dc2626'],
-        [`Close : ${confInfo.chartClose.toFixed(digits)}`,  '#0f172a'],
-        [`200MA : ${confInfo.chartSma200.toFixed(digits)}`, '#0284c7'],
-        [`${pair} (${chartTag})`,                           '#0f172a']
-      ];
-
-      ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, Meiryo, sans-serif';
-      ctx.textBaseline = 'middle';
-      let yPos = 34;
-      for (const [txt, col] of labels) {
-        ctx.fillStyle = col;
-        ctx.fillText(txt, 14, yPos);
-        yPos += 43;
-      }
-
-      const px0 = 295, py0 = 24, pw = 668, ph = 408;
-
-      let minP = Infinity, maxP = -Infinity;
-      for (const b of dfPlot) {
-        if (b.low < minP) minP = b.low;
-        if (b.high > maxP) maxP = b.high;
-        if (b.sma200 != null) {
-          if (b.sma200 < minP) minP = b.sma200;
-          if (b.sma200 > maxP) maxP = b.sma200;
-        }
-      }
-      const fibVals = [res.fib0, res.fib236, res.fib382, res.fib50, res.fib618, res.fib764, res.fib100];
-      for (const fv of fibVals) {
-        if (fv < minP) minP = fv;
-        if (fv > maxP) maxP = fv;
-      }
-      const padP = (maxP - minP) * 0.05 || 0.001;
-      minP -= padP;
-      maxP += padP;
-
-      const yOf = p => py0 + ph - ((p - minP) / (maxP - minP)) * ph;
-      const xOf = i => px0 + ((i + 0.5) / n) * pw;
-
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      for (let g = 0; g <= 4; g++) {
-        const gy = py0 + (ph / 4) * g;
-        ctx.beginPath(); ctx.moveTo(px0, gy); ctx.lineTo(px0 + pw, gy); ctx.stroke();
-      }
-
-      const xFibStart = xOf(Math.max(0, n - 68));
-      const xFibEnd = xOf(n - 1);
-      const fibLines = [
-        [res.fib0,   '#2563eb', 2.0],
-        [res.fib236, '#16a34a', 1.2],
-        [res.fib382, '#16a34a', 1.2],
-        [res.fib50,  '#ea580c', 2.0],
-        [res.fib618, '#16a34a', 1.2],
-        [res.fib764, '#16a34a', 1.2],
-        [res.fib100, '#dc2626', 2.0]
-      ];
-      for (const [val, col, lw] of fibLines) {
-        const fy = yOf(val);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
-        ctx.beginPath(); ctx.moveTo(xFibStart, fy); ctx.lineTo(xFibEnd, fy); ctx.stroke();
-      }
-
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      let started = false;
-      for (let i = 0; i < n; i++) {
-        if (dfPlot[i].sma200 != null) {
-          const sx = xOf(i), sy = yOf(dfPlot[i].sma200);
-          if (!started) { ctx.moveTo(sx, sy); started = true; }
-          else ctx.lineTo(sx, sy);
-        }
-      }
-      ctx.stroke();
-
-      const candleW = Math.max(2, (pw / n) * 0.58);
-      for (let i = 0; i < n; i++) {
-        const b = dfPlot[i];
-        const col = (b.close >= b.open) ? '#dc2626' : '#2563eb';
-        const cx = xOf(i);
-        const yH = yOf(b.high), yL = yOf(b.low);
-        const yO = yOf(b.open), yC = yOf(b.close);
-
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(cx, yH); ctx.lineTo(cx, yL); ctx.stroke();
-
-        ctx.fillStyle = col;
-        const top = Math.min(yO, yC);
-        const bh = Math.max(1.5, Math.abs(yC - yO));
-        ctx.fillRect(cx - candleW / 2, top, candleW, bh);
-      }
-
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(px0, py0, pw, ph);
-
-      return canvas.toDataURL('image/png');
-    }
-
-    function buildCardHtml(item, cfg, currencyTotals, timeLabel, labelTag) {
-      const { pair, base, quote, res, retracementPct, waveRange, bars } = item;
-      const isBull = res.isBull;
-      const bTotal = currencyTotals[base];
-      const qTotal = currencyTotals[quote];
-      const diff = Math.abs(bTotal - qTotal);
-
-      const oppositeSign = (bTotal > 0 && qTotal < 0) || (bTotal < 0 && qTotal > 0);
-      const diffOk = oppositeSign && (diff >= cfg.minDiff);
-      const biasMatch = ((bTotal > qTotal) === isBull);
-
-      const volaPct = (waveRange / Math.min(res.fib0, res.fib100)) * 100.0;
-      const volaOk = (volaPct >= cfg.minVola && volaPct <= cfg.maxVola);
-
-      const confInfo = evaluateConfirmConditions(bars, cfg, res);
-      const isEntry = diffOk && biasMatch && volaOk && confInfo.candleConfirmed;
-
-      const chartPair = `${base}/${quote}`;
-      const dirLbl = isBull ? '買い↑' : '売り↓';
-      const statusLbl = isEntry ? 'エントリー推奨' : '見送り';
-
-      const scoreTxt = (bTotal >= qTotal)
-        ? `差${diff}点（${base}${bTotal >= 0 ? '+' + bTotal : bTotal}＞${quote}${qTotal >= 0 ? '+' + qTotal : qTotal}）`
-        : `差${diff}点（${quote}${qTotal >= 0 ? '+' + qTotal : qTotal}＞${base}${bTotal >= 0 ? '+' + bTotal : bTotal}）`;
-
-      let scoreNote = scoreTxt;
-      if (!oppositeSign) scoreNote += '・同符号';
-      else if (!biasMatch) scoreNote += '・親波逆行';
-      else if (diff < cfg.minDiff) scoreNote += `・${cfg.minDiff}点未満`;
-
-      let volaNote = '';
-      if (volaPct < cfg.minVola) volaNote = `${cfg.minVola.toFixed(2)}%未満`;
-      else if (volaPct > cfg.maxVola) volaNote = `${cfg.maxVola.toFixed(2)}%超過`;
-      else volaNote = `適正・${volaPct <= cfg.splitThr ? 'TP1 50%/50%' : 'TP1 70%/30%'}`;
-
-      const mScore = (diffOk && biasMatch) ? '〇' : '✕';
-      const mFib   = confInfo.candleConfirmed ? '〇' : '✕';
-      const mVola  = volaOk ? '〇' : '✕';
-
-      const digits = pair.includes('JPY') ? 3 : 5;
-      const entryP = res.fib50;
-      const slP    = res.fib100;
-      const tp1P   = res.fib0;
-      const tp2P   = res.fib0 - (res.fib0 - res.fib100) * (-0.236);
-
-      const imgUrl = renderChartDataUrl(pair, confInfo.dfChart, res, confInfo, digits, cfg.chartTag);
-      const cardId = `card_${pair}`;
-
-      return `
-        <div class="result-card ${isEntry ? 'entry' : 'skip'}" id="${cardId}">
-          <div class="card-tag">[${cfg.titleLabel} / ${labelTag}]</div>
-          <div class="card-head">${chartPair} ${dirLbl}（${statusLbl} / ${timeLabel}）</div>
-          <div>${mScore}・点差：${scoreNote}</div>
-          <div>${mFib}・50%：${retracementPct.toFixed(1)}%（${confInfo.candleReason}）</div>
-          <div>${mVola}・ボラ：${volaPct.toFixed(2)}%（${volaNote}）</div>
-          <div class="card-price">・Entry(50%)：${entryP.toFixed(digits)} / SL(100%)：${slP.toFixed(digits)}</div>
-          <div class="card-price2">・TP1(0%)：${tp1P.toFixed(digits)} / TP2(-23.6%)：${tp2P.toFixed(digits)}</div>
-          <div class="chart-wrap">
-            <img src="${imgUrl}" alt="${pair}">
-          </div>
-          <div class="card-actions">
-            <button type="button" class="btn-sub btn-cal" onclick="copyCardToCalendar('${cardId}')">🚀 コピーしてカレンダーへ</button>
-            <button type="button" class="btn-sub btn-save" onclick="saveCardImage('${cardId}', '${pair}')">⬇️ カード画像を保存</button>
-          </div>
-        </div>
-      `;
-    }
-
-    async function renderCardElementToBlob(cardId) {
-      const cardEl = document.getElementById(cardId);
-      const actions = cardEl.querySelector('.card-actions');
-      actions.style.display = 'none';
-
-      const rect = cardEl.getBoundingClientRect();
-      const scale = 2;
-      const c = document.createElement('canvas');
-      c.width = Math.round(rect.width * scale);
-      c.height = Math.round(rect.height * scale);
-      const ctx = c.getContext('2d');
-      ctx.scale(scale, scale);
-
-      const isEntry = cardEl.classList.contains('entry');
-      ctx.fillStyle = isEntry ? '#f0fdf4' : '#f8fafc';
-      ctx.fillRect(0, 0, rect.width, rect.height);
-      ctx.strokeStyle = isEntry ? '#2D9654' : '#cbd5e1';
-      ctx.lineWidth = isEntry ? 3 : 2;
-      ctx.strokeRect(1.5, 1.5, rect.width - 3, rect.height - 3);
-
-      const lines = [
-        { text: cardEl.querySelector('.card-tag').textContent, color: '#0284c7', bold: true },
-        { text: cardEl.querySelector('.card-head').textContent, color: '#0f172a', bold: true },
-        { text: cardEl.children[2].textContent, color: '#1e293b', bold: false },
-        { text: cardEl.children[3].textContent, color: '#1e293b', bold: false },
-        { text: cardEl.children[4].textContent, color: '#1e293b', bold: false },
-        { text: cardEl.querySelector('.card-price').textContent, color: '#0f172a', bold: true },
-        { text: cardEl.querySelector('.card-price2').textContent, color: '#0f172a', bold: true }
-      ];
-
-      let y = 22;
-      for (const ln of lines) {
-        ctx.font = `${ln.bold ? 'bold ' : ''}12px -apple-system, BlinkMacSystemFont, Meiryo, sans-serif`;
-        ctx.fillStyle = ln.color;
-        ctx.fillText(ln.text, 12, y);
-        y += 19;
-      }
-
-      const imgEl = cardEl.querySelector('img');
-      const imgW = rect.width - 24;
-      const imgH = imgW * (468 / 988);
-      ctx.drawImage(imgEl, 12, y + 2, imgW, imgH);
-
-      actions.style.display = 'grid';
-
-      return new Promise(resolve => c.toBlob(resolve, 'image/png'));
-    }
-
-    window.copyCardToCalendar = async function(cardId) {
-      const statusEl = document.getElementById('statusText');
-      statusEl.textContent = 'カード画像をコピーしてFXカレンダーへ移動します...';
-      try {
-        const blob = await renderCardElementToBlob(cardId);
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      } catch (e) {}
-      window.location.href = CALENDAR_APP_URL;
-    };
-
-    window.saveCardImage = async function(cardId, pair) {
-      const blob = await renderCardElementToBlob(cardId);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${pair}_${Date.now()}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-    };
-
-    document.getElementById('runBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('runBtn');
-      const statusEl = document.getElementById('statusText');
-      const container = document.getElementById('resultContainer');
-
-      btn.disabled = true;
-      container.innerHTML = '';
-
-      try {
-        const cfg = getTfConfig(currentTf);
-        const jstInfo = getTargetJstInfo();
-        const selectedPair = document.getElementById('pairSelect').value;
-        const labelTag = document.getElementById('labelInput').value.trim() || '検証';
-
-        const currencyTotals = { USD: 0, EUR: 0, GBP: 0, AUD: 0, JPY: 0 };
-        const pairItems = {};
-
-        for (let i = 0; i < TARGET_PAIRS.length; i++) {
-          const pInfo = TARGET_PAIRS[i];
-          statusEl.textContent = `データ取得・波動解析中... (${i + 1}/10: ${pInfo.pair})`;
-
-          let bars = await fetchYahooCandles(pInfo.ticker, cfg.baseInterval, cfg.rangeStr);
-          if (jstInfo.hasCustom) {
-            bars = bars.filter(b => b.time < jstInfo.targetUtcSec);
-          }
-
-          const res = calcWaveAndFib(bars, cfg.targetBar);
-          if (!res) throw new Error(`${pInfo.pair} の波動計算に失敗しました（期間内の足数不足）`);
-
-          const waveRange = Math.abs(res.fib0 - res.fib100);
-          const retracementPct = res.isBull
-            ? ((res.fib0 - res.close) / waveRange) * 100.0
-            : ((res.close - res.fib0) / waveRange) * 100.0;
-
-          let absScore = 1;
-          if (retracementPct <= 23.6) absScore = 6;
-          else if (retracementPct <= 38.2) absScore = 5;
-          else if (retracementPct <= 50.0) absScore = 4;
-          else if (retracementPct <= 61.8) absScore = 3;
-          else if (retracementPct <= 76.4) absScore = 2;
-
-          const signedScore = res.isBull ? absScore : -absScore;
-          currencyTotals[pInfo.base]  += signedScore;
-          currencyTotals[pInfo.quote] -= signedScore;
-
-          pairItems[pInfo.pair] = {
-            ...pInfo, bars, res, retracementPct, waveRange
-          };
-        }
-
-        let outHtml = '';
-        if (currentMode === 'all10') {
-          const sorted = Object.entries(currencyTotals).sort((a, b) => b[1] - a[1]);
-          const rankRows = sorted.map(([ccy, sc], idx) => {
-            const side = sc > 0 ? '買い' : (sc < 0 ? '売り' : '中立');
-            const scStr = sc >= 0 ? `+${sc}` : `${sc}`;
-            return `<div class="rank-item">${idx + 1}位：${ccy}（${scStr}点 / ${side}）</div>`;
-          }).join('');
-
-          outHtml += `
-            <div class="rank-box">
-              <div class="rank-title">■ 5通貨 強弱ランキング（${jstInfo.label}）</div>
-              ${rankRows}
-            </div>
-          `;
-
-          for (const pInfo of TARGET_PAIRS) {
-            outHtml += buildCardHtml(pairItems[pInfo.pair], cfg, currencyTotals, jstInfo.label, labelTag);
-          }
-          statusEl.textContent = `全10ペアの解析が完了しました（${jstInfo.label}）`;
-        } else {
-          outHtml = buildCardHtml(pairItems[selectedPair], cfg, currencyTotals, jstInfo.label, labelTag);
-          statusEl.textContent = `${selectedPair} の解析が完了しました（${jstInfo.label}）`;
-        }
-
-        container.innerHTML = outHtml;
-      } catch (err) {
-        statusEl.textContent = `エラー：${err.message}`;
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
-  </script>
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "チャート生成してGmailへ送信";
+  }
+}
+</script>
 </body>
 </html>
