@@ -4,10 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="過去検証チャート">
+<meta name="application-name" content="過去検証チャート">
+<meta name="theme-color" content="#0f172a">
 <title>FX 過去検証チャート（メール送信）</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-512.png">
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+- { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; padding: 14px;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
@@ -187,6 +193,10 @@ function fmtDate(d) {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
   const savedRepo = localStorage.getItem("gh_fx_repo") || "";
   const savedToken = localStorage.getItem("gh_fx_token") || "";
   document.getElementById("gh-repo").value = savedRepo;
