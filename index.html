@@ -17,7 +17,13 @@
     background: #1e293b; border: 1px solid #334155;
     border-radius: 12px; padding: 14px; margin-bottom: 12px;
   }
-  .title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #f8fafc; }
+  .title { font-size: 16px; font-weight: bold; margin-bottom: 8px; color: #f8fafc; }
+  .rule-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: #064e3b; border: 1px solid #10b981; color: #a7f3d0;
+    border-radius: 8px; padding: 7px 10px; margin-bottom: 12px;
+    font-size: 12px; font-weight: bold; line-height: 1.4;
+  }
   .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-end; }
   .col { flex: 1; min-width: 0; }
   label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
@@ -96,6 +102,9 @@
 <!-- チャート送信 -->
 <div class="card">
   <div class="title">📊 過去検証チャート（Gmail送信）</div>
+  <div class="rule-badge">
+    <span>★ 適用ルール：全ペア Sランク限定（H1 200MA一致必須）</span>
+  </div>
 
   <div class="row">
     <div class="col">
@@ -312,7 +321,7 @@ async function triggerChart() {
     if (ok) {
       const tfName = TF_LABELS[selectedTimeframe];
       const targetLabel = selectedMode === "all10" ? "全10ペア分＋強弱ランキング" : pair;
-      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${targetLabel}（${tfName} / ${selectedResult} / ${date} ${time} JST）<br>約1分後にGmailへチャート画像が届きます。`;
+      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${targetLabel}（${tfName} / ${selectedResult} / ${date} ${time} JST）<br>ルール：全ペア Sランク限定（H1 200MA一致必須）<br>約1分後にGmailへチャート画像が届きます。`;
       okBox.style.display = "block";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
