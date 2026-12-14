@@ -1,1 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="過去検証チャート">
+<meta name="application-name" content="過去検証チャート">
+<meta name="theme-color" content="#0f172a">
+<title>FX 過去検証チャート（メール送信）</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<style>
+- { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+    background: #0f172a; color: #f8fafc;
+  }
+  .card {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 12px; padding: 14px; margin-bottom: 12px;
+  }
+  .title { font-size: 16px; font-weight: bold; margin-bottom: 8px; color: #f8fafc; }
+  .rule-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: #064e3b; border: 1px solid #10b981; color: #a7f3d0;
+    border-radius: 8px; padding: 7px 10px; margin-bottom: 12px;
+    font-size: 12px; font-weight: bold; line-height: 1.4;
+  }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-end; }
+  .col { flex: 1; min-width: 0; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+  select, input {
+    width: 100%; height: 42px; padding: 0 10px;
+    background: #0f172a; color: #f8fafc;
+    border: 1px solid #475569; border-radius: 8px; font-size: 15px;
+  }
+  select:disabled {
+    opacity: 0.45;
+    color: #94a3b8;
+  }
+  .toggle-group {
+    display: flex; gap: 6px; height: 42px;
+  }
+  .toggle-btn {
+    flex: 1; height: 42px; padding: 0 4px;
+    background: #0f172a; color: #94a3b8;
+    border: 1px solid #475569; border-radius: 8px;
+    font-weight: bold; font-size: 12px; white-space: nowrap; cursor: pointer;
+  }
+  .toggle-btn.active-mode {
+    background: #059669; color: #ffffff; border-color: #34d399;
+  }
+  .toggle-btn.active-tf {
+    background: #0284c7; color: #ffffff; border-color: #38bdf8;
+  }
+  .toggle-btn.active-entry {
+    background: #2563eb; color: #ffffff; border-color: #3b82f6;
+  }
+  .toggle-btn.active-exit {
+    background: #d97706; color: #ffffff; border-color: #f59e0b;
+  }
+  button.main-btn {
+    width: 100%; height: 48px;
+    background: #2563eb; color: #fff; font-weight: bold; font-size: 16px;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  button.main-btn:active { background: #1d4ed8; }
+  button.main-btn:disabled { background: #475569; }
+
+  button.sub-btn {
+    width: 100%; background: #334155; color: #fff; font-weight: bold;
+    height: 36px; font-size: 13px; margin-top: 8px;
+    border: none; border-radius: 8px; cursor: pointer;
+  }
+  .msg-ok {
+    color: #bbf7d0; background: #14532d; border: 1px solid #22c55e;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
+  }
+  .msg-err {
+    color: #fecaca; background: #450a0a; border: 1px solid #ef4444;
+    padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; margin-bottom: 12px;
+  }
+  details summary { font-size: 13px; color: #94a3b8; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <details id="gh-details">
+    <summary>⚙️ GitHub 連携設定（初回のみ）</summary>
+    <div style="margin-top:10px;">
+      <label>既存FXリポジトリ名（例：fx-auto）</label>
+      <input type="text" id="gh-repo" placeholder="リポジトリ名のみ入力" style="margin-bottom:8px;">
+      <label>GitHub Personal Access Token（Actions権限）</label>
+      <input type="password" id="gh-token" placeholder="github_pat_... または ghp_...">
+      <button class="sub-btn" onclick="saveSettings()">設定を端末に保存</button>
+    </div>
+  </details>
+</div>
+
+<div id="ok-box" class="msg-ok"></div>
+<div id="err-box" class="msg-err"></div>
+
+<!-- チャート送信 -->
+<div class="card">
+  <div class="title">📊 過去検証チャート（Gmail送信）</div>
+  <div class="rule-badge">
+    <span>★ 適用ルール：全ペア Sランク限定（H1 200MA一致必須）</span>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <label>出力モード</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-mode-single" class="toggle-btn active-mode" onclick="selectMode('single')">通貨ペア（単発）</button>
+        <button type="button" id="btn-mode-all10" class="toggle-btn" onclick="selectMode('all10')">通貨ペア（10ペア分）</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <label>時間足</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-tf-15m" class="toggle-btn" onclick="selectTimeframe('15m')">15分足</button>
+        <button type="button" id="btn-tf-1h" class="toggle-btn" onclick="selectTimeframe('1h')">1時間足</button>
+        <button type="button" id="btn-tf-4h" class="toggle-btn active-tf" onclick="selectTimeframe('4h')">4時間足</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col" style="flex: 0.9;">
+      <label id="pair-label">通貨ペア（単発時）</label>
+      <select id="pair">
+        <option value="USDJPY">USD/JPY</option>
+        <option value="EURGBP">EUR/GBP</option>
+        <option value="EURJPY">EUR/JPY</option>
+        <option value="EURUSD">EUR/USD</option>
+        <option value="GBPJPY">GBP/JPY</option>
+        <option value="GBPUSD">GBP/USD</option>
+        <option value="AUDJPY">AUD/JPY</option>
+        <option value="AUDUSD">AUD/USD</option>
+        <option value="EURAUD">EUR/AUD</option>
+        <option value="GBPAUD">GBP/AUD</option>
+      </select>
+    </div>
+    <div class="col" style="flex: 1.1;">
+      <label>タイミング</label>
+      <div class="toggle-group">
+        <button type="button" id="btn-entry" class="toggle-btn active-entry" onclick="selectResult('エントリー')">エントリー</button>
+        <button type="button" id="btn-exit" class="toggle-btn" onclick="selectResult('利確/損切')">利確/損切</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <label>日付（JST）</label>
+      <input type="date" id="target-date">
+    </div>
+    <div class="col">
+      <label>時間（JST）</label>
+      <input type="time" id="target-time" step="3600">
+    </div>
+  </div>
+
+  <button class="main-btn" id="send-btn" onclick="triggerChart()">チャート生成してGmailへ送信</button>
+</div>
+
+<script>
+const GH_OWNER = "nyanpey77-glitch";
+const SINGLE_WORKFLOW = "single_chart.yml";
+let selectedMode = "single";
+let selectedResult = "エントリー";
+let selectedTimeframe = "4h";
+
+const TF_LABELS = {
+  "15m": "15分足",
+  "1h":  "1時間足",
+  "4h":  "4時間足"
+};
+
+function fmtDate(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  const savedRepo = localStorage.getItem("gh_fx_repo") || "";
+  const savedToken = localStorage.getItem("gh_fx_token") || "";
+  document.getElementById("gh-repo").value = savedRepo;
+  document.getElementById("gh-token").value = savedToken;
+  if (!savedRepo || !savedToken) {
+    document.getElementById("gh-details").open = true;
+  }
+
+  const now = new Date();
+  const todayStr = fmtDate(now);
+  const hh = String(now.getHours()).padStart(2, "0");
+  document.getElementById("target-date").value = todayStr;
+  document.getElementById("target-time").value = `${hh}:00`;
+});
+
+function selectMode(mode) {
+  selectedMode = mode;
+  document.getElementById("btn-mode-single").className = mode === "single" ? "toggle-btn active-mode" : "toggle-btn";
+  document.getElementById("btn-mode-all10").className  = mode === "all10"  ? "toggle-btn active-mode" : "toggle-btn";
+
+  const pairSelect = document.getElementById("pair");
+  const pairLabel  = document.getElementById("pair-label");
+  if (mode === "all10") {
+    pairSelect.disabled = true;
+    pairLabel.textContent = "通貨ペア（全10ペア一括）";
+  } else {
+    pairSelect.disabled = false;
+    pairLabel.textContent = "通貨ペア（単発時）";
+  }
+}
+
+function selectTimeframe(tf) {
+  selectedTimeframe = tf;
+  document.getElementById("btn-tf-15m").className = tf === "15m" ? "toggle-btn active-tf" : "toggle-btn";
+  document.getElementById("btn-tf-1h").className  = tf === "1h"  ? "toggle-btn active-tf" : "toggle-btn";
+  document.getElementById("btn-tf-4h").className  = tf === "4h"  ? "toggle-btn active-tf" : "toggle-btn";
+
+  const timeInput = document.getElementById("target-time");
+  if (tf === "15m") {
+    timeInput.step = "900";
+  } else {
+    timeInput.step = "3600";
+    if (timeInput.value) {
+      const hh = timeInput.value.split(":")[0];
+      timeInput.value = `${hh}:00`;
+    }
+  }
+}
+
+function selectResult(val) {
+  selectedResult = val;
+  const btnEntry = document.getElementById("btn-entry");
+  const btnExit = document.getElementById("btn-exit");
+  if (val === "エントリー") {
+    btnEntry.className = "toggle-btn active-entry";
+    btnExit.className = "toggle-btn";
+  } else {
+    btnEntry.className = "toggle-btn";
+    btnExit.className = "toggle-btn active-exit";
+  }
+}
+
+function saveSettings() {
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  localStorage.setItem("gh_fx_repo", repo);
+  localStorage.setItem("gh_fx_token", token);
+  alert("GitHub連携設定を端末に保存しました");
+  document.getElementById("gh-details").open = false;
+}
+
+function checkAuth() {
+  const errBox = document.getElementById("err-box");
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  if (!repo || !token) {
+    errBox.textContent = "先に上の「⚙️ GitHub 連携設定」でリポジトリ名とトークンを保存してください。";
+    errBox.style.display = "block";
+    document.getElementById("gh-details").open = true;
+    return null;
+  }
+  return { repo, token };
+}
+
+async function dispatchWorkflow(workflowFile, inputs) {
+  const auth = checkAuth();
+  if (!auth) return false;
+  const url = `https://api.github.com/repos/${GH_OWNER}/${auth.repo}/actions/workflows/${workflowFile}/dispatches`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${auth.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ ref: "main", inputs })
+  });
+  if (res.status === 204) return true;
+  const errData = await res.json().catch(() => ({}));
+  throw new Error(`送信エラー (${res.status}): ${errData.message || "リポジトリ名・ワークフロー名・トークン権限を確認してください"}`);
+}
+
+async function triggerChart() {
+  const okBox = document.getElementById("ok-box");
+  const errBox = document.getElementById("err-box");
+  okBox.style.display = "none";
+  errBox.style.display = "none";
+
+  const pair = document.getElementById("pair").value;
+  const date = document.getElementById("target-date").value;
+  const time = document.getElementById("target-time").value;
+  if (!date || !time) {
+    errBox.textContent = "日付と時間を入力してください。";
+    errBox.style.display = "block";
+    return;
+  }
+
+  const btn = document.getElementById("send-btn");
+  btn.disabled = true;
+  btn.textContent = "GitHubへ送信中...";
+
+  try {
+    const ok = await dispatchWorkflow(SINGLE_WORKFLOW, {
+      mode: selectedMode,
+      pair,
+      date,
+      time,
+      result: selectedResult,
+      timeframe: selectedTimeframe
+    });
+    if (ok) {
+      const tfName = TF_LABELS[selectedTimeframe];
+      const targetLabel = selectedMode === "all10" ? "全10ペア分＋強弱ランキング" : pair;
+      okBox.innerHTML = `<b>✅ チャート生成リクエストを送信しました！</b><br>対象：${targetLabel}（${tfName} / ${selectedResult} / ${date} ${time} JST）<br>ルール：全ペア Sランク限定（H1 200MA一致必須）<br>約1分後にGmailへチャート画像が届きます。`;
+      okBox.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "チャート生成してGmailへ送信";
+  }
+}
+</script>
+</body>
+</html>
 
