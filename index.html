@@ -142,7 +142,6 @@
       <label>時間足</label>
       <div class="toggle-group">
         <button type="button" id="btn-tf-15m" class="toggle-btn" onclick="selectTimeframe('15m')">15分足</button>
-        <button type="button" id="btn-tf-1h" class="toggle-btn" onclick="selectTimeframe('1h')">1時間足</button>
         <button type="button" id="btn-tf-4h" class="toggle-btn active-tf" onclick="selectTimeframe('4h')">4時間足</button>
       </div>
     </div>
@@ -196,7 +195,6 @@ let selectedTimeframe = "4h";
 
 const TF_LABELS = {
   "15m": "15分足",
-  "1h":  "1時間足",
   "4h":  "4時間足"
 };
 
@@ -246,7 +244,6 @@ function selectMode(mode) {
 function selectTimeframe(tf) {
   selectedTimeframe = tf;
   document.getElementById("btn-tf-15m").className = tf === "15m" ? "toggle-btn active-tf" : "toggle-btn";
-  document.getElementById("btn-tf-1h").className  = tf === "1h"  ? "toggle-btn active-tf" : "toggle-btn";
   document.getElementById("btn-tf-4h").className  = tf === "4h"  ? "toggle-btn active-tf" : "toggle-btn";
 
   const timeInput = document.getElementById("target-time");
